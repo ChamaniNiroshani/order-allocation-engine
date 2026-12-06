@@ -15,12 +15,27 @@ import java.util.Optional;
 public final class DemoContext {
 
     private static final ThreadLocal<LockingMode> LOCKING_MODE = new ThreadLocal<>();
+    private static final ThreadLocal<DemoPayment> PAYMENT = new ThreadLocal<>();
 
     private DemoContext() {}
 
     /** The locking mode asked for on this request, if any. */
     public static Optional<LockingMode> lockingMode() {
         return Optional.ofNullable(LOCKING_MODE.get());
+    }
+
+    /** The payment outcome asked for on this request, if any. */
+    public static Optional<DemoPayment> payment() {
+        return Optional.ofNullable(PAYMENT.get());
+    }
+
+    /** Uses {@code outcome} on this thread until the returned scope is closed. A null outcome changes nothing. */
+    public static Scope withPayment(DemoPayment outcome) {
+        DemoPayment previous = PAYMENT.get();
+        if (outcome != null) {
+            PAYMENT.set(outcome);
+        }
+        return () -> restore(PAYMENT, previous);
     }
 
     /** Uses {@code mode} on this thread until the returned scope is closed. A null mode changes nothing. */

@@ -88,4 +88,17 @@ class DemoDisabledTest {
         mockMvc.perform(post("/api/demo/anything-else").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void paymentHeader_isIgnored_andTheCheckoutIsApproved() throws Exception {
+        String body = mockMvc.perform(post("/api/inventory").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantityAvailable\":10}")).andReturn().getResponse().getContentAsString();
+        String item = objectMapper.readTree(body).get("itemId").asText();
+
+        mockMvc.perform(post("/api/checkout").contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .header(DemoHeaderFilter.PAYMENT_HEADER, "decline")
+                        .content("{\"itemId\":\"" + item + "\",\"quantityRequested\":4}"))
+                .andExpect(status().isCreated());       // the configured gateway never fails, so a decline can only come from the header
+    }
 }

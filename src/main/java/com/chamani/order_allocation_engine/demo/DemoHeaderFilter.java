@@ -30,6 +30,7 @@ import java.util.Map;
 public class DemoHeaderFilter extends OncePerRequestFilter {
 
     public static final String LOCKING_MODE_HEADER = "X-Demo-Locking-Mode";
+    public static final String PAYMENT_HEADER = "X-Demo-Payment";
 
     private final ObjectMapper objectMapper;
 
@@ -48,7 +49,16 @@ public class DemoHeaderFilter extends OncePerRequestFilter {
             return;
         }
 
-        try (DemoContext.Scope ignored = DemoContext.withLockingMode(lockingMode)) {
+        DemoPayment payment;
+        try {
+            payment = parse(request.getHeader(PAYMENT_HEADER), DemoPayment.class);
+        } catch (IllegalArgumentException e) {
+            reject(response, PAYMENT_HEADER + " must be one of " + Arrays.toString(DemoPayment.values()));
+            return;
+        }
+
+        try (DemoContext.Scope mode = DemoContext.withLockingMode(lockingMode);
+             DemoContext.Scope outcome = DemoContext.withPayment(payment)) {
             chain.doFilter(request, response);
         }
     }
