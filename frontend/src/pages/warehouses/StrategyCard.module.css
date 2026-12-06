@@ -27,13 +27,17 @@
 .rejected svg { color: #fda429; }
 .description { min-height: 46px; margin-top: 9px; padding: 0 6px; font-size: 12.5px; line-height: 17px; }
 
-.tableBox { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; margin-top: 3px; }
-.table { width: 100%; border-collapse: collapse; font-size: 9px; font-variant-numeric: normal; letter-spacing: -0.1px; white-space: nowrap; }
-.table th, .table td { height: 29px; padding: 0 3px; text-align: left; border-left: 1px solid var(--border); }
+.tableBox { border: 1px solid var(--border); border-radius: 6px; margin-top: 3px; overflow: hidden; }
+.table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11.5px; }
+.table th, .table td { height: 29px; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; border-left: 1px solid var(--border); }
 .table th:first-child, .table td:first-child { border-left: 0; }
 .table th { height: 30px; background: #f9fafc; }
 .table td { border-top: 1px solid var(--border); }
-.table th:last-child, .table td:last-child { text-align: center; }
+/* Qty keeps its own width and stays right-aligned: the other columns give way */
+.table th:nth-child(2), .table td:nth-child(2) { width: 21%; }
+.table th:nth-child(3), .table td:nth-child(3) { width: 26%; }
+.table th:last-child, .table td:last-child { width: 14%; text-align: right; font-variant-numeric: tabular-nums; }
+.table tfoot td { background: #f9fafc; font-weight: 700; }
 .table td.empty { text-align: center; color: var(--muted); }
 
 .summary { display: flex; align-items: center; gap: 9px; margin-top: auto; padding: 15px 7px 11px; font-size: 12px; font-weight: 700; }

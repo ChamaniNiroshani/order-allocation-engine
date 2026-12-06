@@ -1,6 +1,6 @@
 import { Mark, PinIcon, RouteIcon, StarIcon, WarningIcon } from '../../components/icons'
-import { batchLabel } from '../../api/domain'
 import type { Plan, Strategy } from '../../api/domain'
+import { compactDate } from './labels'
 import styles from './StrategyCard.module.css'
 
 const DESCRIPTION: Record<Strategy, { allocated: string; rejected: string }> = {
@@ -38,9 +38,11 @@ interface Props {
   strategy: Strategy
   /** null: not compared yet */
   plan: Plan | null
+  /** batch id to short name (b1, b2, ...) */
+  batchNames: Map<string, string>
 }
 
-export function StrategyCard({ strategy, plan }: Props) {
+export function StrategyCard({ strategy, plan, batchNames }: Props) {
   const allocated = plan?.allocated ?? false
 
   return (
@@ -76,9 +78,11 @@ export function StrategyCard({ strategy, plan }: Props) {
                 {plan.lines.map((line) => (
                   <tr key={line.batchId}>
                     <td>{line.warehouseName}</td>
-                    <td>{batchLabel(line.batchId)}</td>
-                    <td>{line.expiry ?? 'never'}</td>
-                    <td>{line.quantity}</td>
+                    <td className="mono" title={line.batchId}>
+                      {batchNames.get(line.batchId) ?? line.batchId.slice(-4)}
+                    </td>
+                    <td title={line.expiry ?? undefined}>{line.expiry ? compactDate(line.expiry) : 'never'}</td>
+                    <td className={styles.qty}>{line.quantity}</td>
                   </tr>
                 ))}
                 {!allocated && (
@@ -89,6 +93,14 @@ export function StrategyCard({ strategy, plan }: Props) {
                   </tr>
                 )}
               </tbody>
+              {allocated && (
+                <tfoot>
+                  <tr>
+                    <td colSpan={3}>Total</td>
+                    <td className={styles.qty}>{plan.lines.reduce((sum, line) => sum + line.quantity, 0)}</td>
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
 
