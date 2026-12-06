@@ -94,5 +94,6 @@ flowchart LR
 - **Microservices split** — a single service is sufficient to demonstrate
   the concurrency/consistency problem; splitting it would trade clarity
   for distributed-transaction complexity out of scope here.
-- **Frontend** — the API and its tests are the deliverable; a UI would
-  not add to the argument this project is making.
+- **Frontend** — the API and its tests are the deliverable. A small demo
+  console (`frontend/`) shows the engine working, but it adds nothing the API
+  and its tests do not already prove, and it is not part of the engine.

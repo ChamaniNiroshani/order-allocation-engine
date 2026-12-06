@@ -191,6 +191,7 @@ docker compose --profile app up -d --build
 
 | What | URL |
 |---|---|
+| Demo console | http://localhost:8088 |
 | App | http://localhost:8081 |
 | Swagger UI | http://localhost:8081/swagger-ui.html |
 | Grafana | http://localhost:3000/d/allocation-engine/allocation-engine |
@@ -199,7 +200,6 @@ docker compose --profile app up -d --build
 - **Tests** (JDK 21 and Docker): `./mvnw verify`, or `.\mvnw.cmd verify` on Windows.
 - **Put traffic on the dashboards** with k6 in Docker:
   `docker run --rm -i -v "${PWD}/load-tests:/scripts" -e BASE_URL=http://host.docker.internal:8081 -e VUS=10 -e DURATION=20s grafana/k6 run /scripts/smoke.js`
-- **App keeps restarting?** A local database used with the `dev` profile needs [one fix](docs/running.md#the-app-container-keeps-restarting).
 - **More:** [running from the IDE, logs, metrics and configuration](docs/running.md).
 
 **Tech stack:** Java 21 · Spring Boot 3.5 · PostgreSQL 18 · Flyway · Testcontainers · Micrometer · OpenTelemetry ·

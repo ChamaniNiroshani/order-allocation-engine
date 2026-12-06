@@ -1,0 +1,13 @@
+.page {
+  --accent: #0061fe; /* the blues of this page's mockup */
+  --segment: #025dfa;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding-right: 6px;
+}
+.columns { display: grid; grid-template-columns: 317px minmax(0, 1fr); gap: 14px; margin-bottom: 2px; }
+@media (max-width: 900px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .page { padding-right: 0; }
+}

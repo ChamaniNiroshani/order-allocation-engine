@@ -1,0 +1,41 @@
+.card { display: flex; flex-direction: column; align-self: start; padding: 15px 11px 10px; }
+.title { padding-left: 1px; font-size: 15px; }
+.mapBox { position: relative; width: 100%; max-width: 340px; margin: 4px auto 0; }
+.map { display: block; width: 100%; height: auto; cursor: crosshair; border-radius: 6px; }
+.coast { fill: #fdfeff; stroke: #c3c8d2; stroke-width: 1.2; stroke-linejoin: round; }
+.labelBox { fill: #fff; stroke: var(--border); }
+.label { fill: #041842; font-size: 11.5px; font-weight: 700; text-anchor: middle; }
+.legend {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 86px;
+  margin: 0;
+  padding: 9px 8px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend span { flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; }
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f3f6fe;
+  color: #0a47b5;
+  font-size: 12px;
+}
+.note svg { flex-shrink: 0; color: #1067fb; }
+.routes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 11.5px; font-weight: 500; }
+.routes li { display: flex; align-items: center; gap: 6px; }

@@ -1,5 +1,7 @@
 package com.chamani.order_allocation_engine.saga;
 
+import com.chamani.order_allocation_engine.demo.DemoContext;
+import com.chamani.order_allocation_engine.demo.DemoPayment;
 import com.chamani.order_allocation_engine.exception.IdempotencyKeyReusedException;
 import com.chamani.order_allocation_engine.idempotency.IdempotencyKeys;
 import com.chamani.order_allocation_engine.idempotency.IdempotentFlow;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -88,7 +91,13 @@ public class CheckoutOrchestrator {
      * {@link PaymentTimeoutException} a gateway timeout produces and the saga takes its existing timeout path (refund + compensate).
      */
     private PaymentResult chargeWithTimeout(UUID orderId, BigDecimal amount, String idempotencyKey) {
-        Future<PaymentResult> call = paymentCalls.submit(() -> paymentGateway.charge(orderId, amount, idempotencyKey));
+        // The charge runs on another thread, which cannot see the demo console's X-Demo-Payment: carry it across.
+        Optional<DemoPayment> demoPayment = DemoContext.payment();
+        Future<PaymentResult> call = paymentCalls.submit(() -> {
+            try (DemoContext.Scope ignored = DemoContext.withPayment(demoPayment.orElse(null))) {
+                return paymentGateway.charge(orderId, amount, idempotencyKey);
+            }
+        });
         try {
             return call.get(paymentTimeout.toNanos(), TimeUnit.NANOSECONDS);
         } catch (TimeoutException e) {

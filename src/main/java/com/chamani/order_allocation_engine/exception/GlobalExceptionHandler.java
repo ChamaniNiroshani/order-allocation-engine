@@ -1,5 +1,6 @@
 package com.chamani.order_allocation_engine.exception;
 
+import com.chamani.order_allocation_engine.demo.DemoRunBusyException;
 import com.chamani.order_allocation_engine.fulfilment.InvalidStrategyException;
 import org.hibernate.exception.JDBCConnectionException;
 import org.springframework.beans.factory.annotation.Value;
@@ -70,6 +71,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IdempotencyKeyReusedException.class)
     public ResponseEntity<Map<String, Object>> handleKeyReused(IdempotencyKeyReusedException ex) {
         return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    /** Demo profile only: a second concurrency run while one is in progress. */
+    @ExceptionHandler(DemoRunBusyException.class)
+    public ResponseEntity<Map<String, Object>> handleDemoRunBusy(DemoRunBusyException ex) {
+        ResponseEntity<Map<String, Object>> response = buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        return ResponseEntity.status(response.getStatusCode())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(response.getBody());
     }
 
     @ExceptionHandler(StockContentionException.class)
