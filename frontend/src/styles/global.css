@@ -1,0 +1,53 @@
+:root {
+  /* sampled from the design mockup */
+  --bg: #fefefe;
+  --sidebar: #f8f8fc;
+  --surface: #fefefe;
+  --surface-2: #f8f9fc;
+  --border: #e4e7ec;
+  --input-border: #e2e5ec;
+  --track: #e9ebf0;
+  --text: #000014;
+  --muted: #414a5c;
+  --accent: #0a5df0;
+  --accent-hover: #084dc9;
+  --accent-soft: #e7effc;
+  --logo: #2b7afc;
+
+  --green: #088735;
+  --amber: #de880f;
+  --yellow: #d9a50f;
+  --red: #d8282f;
+
+  /* HTTP status pills */
+  --success-fg: #11793a;   --success-bg: #e5f8ec;
+  --nostock-fg: #92520a;   --nostock-bg: #fdecce;
+  --declined-fg: #a8420c;  --declined-bg: #ffe6d9;  --declined-solid: #ea6a20;
+  --reused-fg: #7b3cc7;    --reused-bg: #f4eefc;
+  --busy-fg: #6b5900;      --busy-bg: #fdf5a8;
+  --error-fg: #bd0000;     --error-bg: #feeded;
+
+  --radius: 8px;
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/20px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+h1 { font-size: 34px; line-height: 40px; letter-spacing: -0.5px; margin: 0; }
+h2 { font-size: 18px; line-height: 24px; margin: 0; }
+p { margin: 0; }
+a { color: var(--accent); text-decoration: none; }
+.mono { font-family: var(--mono); }
+
+button, input { font: inherit; color: inherit; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

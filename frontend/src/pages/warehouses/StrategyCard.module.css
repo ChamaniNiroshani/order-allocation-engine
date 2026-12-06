@@ -1,0 +1,53 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-top: 2px solid;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(16 24 40 / 5%);
+}
+.header { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 38px; padding: 0 12px; }
+.header h2 { font-size: 16px; }
+.default { font-size: 10.5px; font-weight: 500; border: 1px solid; border-radius: 999px; padding: 0 7px; line-height: 17px; }
+.NEAREST { border-top-color: #178d3d; }
+.NEAREST .header { background: #f5fbf7; color: #088435; }
+.FEFO { border-top-color: #1457f8; }
+.FEFO .header { background: #f8fafe; color: #0146d9; }
+.SPLIT { border-top-color: #732acb; }
+.SPLIT .header { background: #f9f8fd; color: #5d1ec5; }
+
+.body { display: flex; flex: 1; flex-direction: column; padding: 10px 5px 6px; }
+.result { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-size: 15px; font-weight: 700; }
+.allocated { color: #08862f; }
+.allocated svg { color: #169d4b; }
+.rejected { color: #fc8000; }
+.rejected svg { color: #fda429; }
+.description { min-height: 46px; margin-top: 9px; padding: 0 6px; font-size: 12.5px; line-height: 17px; }
+
+.tableBox { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; margin-top: 3px; }
+.table { width: 100%; border-collapse: collapse; font-size: 9px; font-variant-numeric: normal; letter-spacing: -0.1px; white-space: nowrap; }
+.table th, .table td { height: 29px; padding: 0 3px; text-align: left; border-left: 1px solid var(--border); }
+.table th:first-child, .table td:first-child { border-left: 0; }
+.table th { height: 30px; background: #f9fafc; }
+.table td { border-top: 1px solid var(--border); }
+.table th:last-child, .table td:last-child { text-align: center; }
+.table td.empty { text-align: center; color: var(--muted); }
+
+.summary { display: flex; align-items: center; gap: 9px; margin-top: auto; padding: 15px 7px 11px; font-size: 12px; font-weight: 700; }
+.star { display: flex; color: #fe9b17; }
+.explanation {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #f3f5fe;
+  color: #0a47b5;
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.explanation svg { flex-shrink: 0; color: #1067fb; }

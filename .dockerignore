@@ -16,3 +16,4 @@ observability/
 compose.yaml
 Dockerfile
 .dockerignore
+frontend/

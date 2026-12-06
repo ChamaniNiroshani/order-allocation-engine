@@ -1,0 +1,13 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 70px;
+  padding: 12px 18px;
+  border: 1px solid #f99899;
+  border-radius: var(--radius);
+  background: var(--error-bg);
+  color: #330000;
+}
+.icon { display: flex; color: #ce151a; }
+.title { color: #bd0000; font-size: 15.5px; }

@@ -1,0 +1,36 @@
+.form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; padding: 17px 19px 19px; }
+/* grow in proportion to their mockup widths, so the row always fills the card */
+.startingStock { flex: 113 1 113px; }
+.orders { flex: 115 1 115px; }
+.quantity { flex: 126 1 126px; }
+.strategy { flex: 264 1 240px; margin-left: 10px; }
+
+.info { position: relative; display: inline-flex; }
+.infoButton { display: flex; padding: 0; border: 0; background: none; color: var(--muted); cursor: help; }
+.tooltip {
+  position: absolute;
+  left: -120px;
+  top: calc(100% + 8px);
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, 80vw);
+  padding: 12px;
+  background: var(--text);
+  color: #fff;
+  border-radius: var(--radius);
+  font-size: 12px;
+  line-height: 18px;
+}
+.info:hover .tooltip, .info:focus-within .tooltip { display: flex; }
+
+.actions { display: flex; gap: 13px; margin-bottom: 9px; }
+
+@media (max-width: 480px) {
+  .form { padding: 16px; }
+  .form > div { flex-basis: 100%; }
+  .strategy { margin-left: 0; }
+  .actions { flex-wrap: wrap; }
+  .actions button { flex: 1; }
+}

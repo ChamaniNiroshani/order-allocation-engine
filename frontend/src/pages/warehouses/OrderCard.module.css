@@ -1,0 +1,26 @@
+.card { padding: 17px 14px 14px; }
+.card h2 { margin-bottom: 14px; }
+.fields { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; }
+.sku { display: flex; flex-direction: column; gap: 8px; width: 148px; }
+.label { font-weight: 500; }
+.quantity { width: 118px; }
+.tier { width: 171px; }
+.fields > div label:first-child, .tier span:first-child { font-weight: 500; }
+.select { position: relative; display: flex; align-items: center; }
+.select select {
+  width: 100%;
+  height: 42px;
+  padding: 0 30px 0 11px;
+  appearance: none;
+  background: var(--surface);
+  border: 1px solid var(--input-border);
+  border-radius: 6px;
+  font-weight: 700;
+}
+.select svg { position: absolute; right: 10px; pointer-events: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 18px; }
+.actions button:first-child { width: 215px; }
+.actions button:last-child { width: 182px; }
+@media (max-width: 480px) {
+  .sku, .quantity, .tier, .actions button:first-child, .actions button:last-child { width: 100%; }
+}

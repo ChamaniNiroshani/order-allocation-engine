@@ -1,0 +1,17 @@
+.card { overflow: hidden; }
+.title { padding: 11px 17px; }
+.scroll { overflow-x: auto; }
+.table { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; white-space: nowrap; }
+.table th, .table td { padding: 0 8px; border-top: 1px solid var(--border); text-align: left; }
+.table th:first-child, .table td:first-child { padding-left: 17px; }
+.table th { height: 33px; background: var(--surface-2); font-size: 13.5px; font-weight: 700; }
+.table td { height: 35.5px; }
+
+.chip { display: inline-block; padding: 0 9px; border-radius: 5px; line-height: 23px; font-size: 13.5px; font-weight: 500; }
+.PESSIMISTIC { background: #dfebfd; color: #003ede; }
+.OPTIMISTIC { background: #f4eefc; color: #7b3cc7; }
+.ATOMIC_UPDATE { background: #dff3f4; color: #2c6874; }
+
+.oversell { display: inline-block; min-width: 43px; border-radius: 999px; text-align: center; line-height: 23px; font-weight: 700; }
+.safe { background: var(--success-bg); color: var(--success-fg); }
+.oversold { background: var(--error-bg); color: var(--error-fg); }
