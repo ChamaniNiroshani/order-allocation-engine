@@ -20,8 +20,8 @@ export const FACTS = [
   },
   {
     key: 'tests',
-    // `mvnw verify` on feat/frontend-integration: 578 tests, 0 failures (530 on main before the demo features)
-    value: '578',
+    // `mvnw verify` on feat/frontend-integration: 580 tests, 0 failures (530 on main before the demo features)
+    value: '580',
     unit: 'tests',
     tone: 'plain',
     detail: 'Run against a real PostgreSQL on every pull request.',
