@@ -39,7 +39,9 @@ COPY --from=build /layers/application/ ./
 # so the archive matches it. There is no database at build time, so everything that would connect to one is switched
 # off, for this command only. spring.context.exit must be a -D system property: passed as an application argument it
 # does nothing and the application keeps running. The time limit turns such a hang into a failed build.
-RUN timeout 900 java -XX:ArchiveClassesAtExit=application.jsa -XX:+UseSerialGC -Dspring.context.exit=onRefresh \
+# -Xlog:cds*=error: the training run otherwise prints about 270 [warning][cds] lines (proxy classes "Unsupported location",
+# optional classes "Verification failed"). They are expected and harmless; only CDS errors are logged, for this command only.
+RUN timeout 900 java -Xlog:cds*=error -XX:ArchiveClassesAtExit=application.jsa -XX:+UseSerialGC -Dspring.context.exit=onRefresh \
       -jar application.jar \
       --spring.profiles.active=prod \
       --SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/training \
