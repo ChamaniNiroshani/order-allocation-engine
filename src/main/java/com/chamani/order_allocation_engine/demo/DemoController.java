@@ -22,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class DemoController {
 
     private final ConcurrencyRunService concurrencyRuns;
+    private final DemoDataService demoData;
 
-    public DemoController(ConcurrencyRunService concurrencyRuns) {
+    public DemoController(ConcurrencyRunService concurrencyRuns, DemoDataService demoData) {
         this.concurrencyRuns = concurrencyRuns;
+        this.demoData = demoData;
     }
 
     @Operation(summary = "Fire many orders at one new item from the server and report the outcome",
@@ -40,5 +42,16 @@ public class DemoController {
     @PostMapping(path = "/concurrency-runs", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ConcurrencyRunResponse concurrencyRun(@Valid @RequestBody ConcurrencyRunRequest request) {
         return concurrencyRuns.run(request);
+    }
+
+    @Operation(summary = "Put the demo warehouses and batches back to the seed",
+            description = "Deletes every warehouse, batch and fulfilment order and loads the dev seed again, with expiry dates "
+                    + "counted from today. Inventory items and direct or checkout orders are not touched. Demo profile only.")
+    @ApiResponse(responseCode = "200", description = "The data is back to the seed",
+            content = @Content(schema = @Schema(implementation = DemoResetResponse.class)))
+    @ApiResponse(responseCode = "503", ref = OpenApiConfig.UNAVAILABLE)
+    @PostMapping(path = "/reset", produces = MediaType.APPLICATION_JSON_VALUE)
+    public DemoResetResponse reset() {
+        return demoData.reset();
     }
 }

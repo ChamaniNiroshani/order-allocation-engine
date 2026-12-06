@@ -85,6 +85,8 @@ class DemoDisabledTest {
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/api/demo/concurrency-runs")).andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/demo/concurrency-runs")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/demo/reset")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/demo/reset")).andExpect(status().isNotFound());
         mockMvc.perform(post("/api/demo/anything-else").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
     }
