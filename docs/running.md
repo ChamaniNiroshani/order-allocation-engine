@@ -25,16 +25,22 @@ docker compose --profile app up -d --build
 ```
 
 Builds the image from the [`Dockerfile`](../Dockerfile) (multi-stage, layered, non-root, JRE 21, class data sharing) and
-starts Postgres, the app, Prometheus, Grafana and Jaeger. The app is on **http://localhost:8081** (8080 stays free for
-runs from the IDE) and `/actuator/health/readiness` is its healthcheck. The `app` service is in a compose profile so
-that running the app from the IDE does not start a second copy.
+starts Postgres, the app, the demo console, Prometheus, Grafana and Jaeger. The app is on **http://localhost:8081** (8080
+stays free for runs from the IDE) and `/actuator/health/readiness` is its healthcheck. The `app` and `frontend` services
+are in a compose profile so that running the app from the IDE does not start a second copy.
+
+The **demo console** is on **http://localhost:8088**: nginx serves the React build ([`frontend/`](../frontend/)) and forwards
+`/api`, `/actuator/health`, Swagger UI and `/v3/api-docs` to the app, so the browser talks to one origin. The app in Docker
+runs with the **`demo` profile** (`SPRING_PROFILES_ACTIVE=demo` in `compose.yaml`): it adds the demo endpoints and the demo
+warehouses ([ADR-0011](adr/0011-demo-profile-and-server-side-concurrency-runs.md)). Never use that profile on a public instance.
 
 ### The app container keeps restarting
 
-If its log says `Detected applied migration not resolved locally: dev seed warehouses`, the local database volume was
-used with the `dev` profile, which adds demo data as a migration. The app in Docker does not load that migration, so
-Flyway rejects the database. To start again with an empty database, which **deletes all local data** (database,
-Prometheus and Grafana volumes):
+If its log says `Detected applied migration not resolved locally: dev seed warehouses`, the database holds the demo
+warehouses (added as a migration by the `dev` or `demo` profile) but this run did not load that migration. The Docker app
+runs with the `demo` profile, so this happens when a database filled by the Docker stack is then used by an app started
+**without** a profile, for example from the IDE. Start that app with `SPRING_PROFILES_ACTIVE=demo` (or `dev`). To start
+again with an empty database, which **deletes all local data** (database, Prometheus and Grafana volumes):
 
 ```bash
 docker compose --profile app down -v
