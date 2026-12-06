@@ -2,7 +2,9 @@ package com.chamani.order_allocation_engine.service;
 
 import com.chamani.order_allocation_engine.concurrency.AllocationProperties;
 import com.chamani.order_allocation_engine.concurrency.DecrementResult;
+import com.chamani.order_allocation_engine.concurrency.LockingMode;
 import com.chamani.order_allocation_engine.concurrency.StockDecrementer;
+import com.chamani.order_allocation_engine.demo.DemoContext;
 import com.chamani.order_allocation_engine.exception.IdempotencyKeyReusedException;
 import com.chamani.order_allocation_engine.idempotency.IdempotencyKeys;
 import com.chamani.order_allocation_engine.idempotency.IdempotentFlow;
@@ -18,14 +20,18 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class AllocationService {
 
     private final OrderRepository orderRepository;
     private final AllocationRepository allocationRepository;
-    private final StockDecrementer stockDecrementer;
+    private final Map<LockingMode, StockDecrementer> decrementers;
+    private final LockingMode configuredMode;
     private final OrderAuditService orderAudit;
     private final IdempotencyKeys idempotencyKeys;
 
@@ -39,11 +45,19 @@ public class AllocationService {
         this.orderRepository = orderRepository;
         this.allocationRepository = allocationRepository;
         this.orderAudit = orderAudit;
-        this.stockDecrementer = decrementers.stream()
-                .filter(d -> d.mode() == properties.lockingMode())
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "No StockDecrementer for allocation.locking-mode=" + properties.lockingMode()));
+        this.decrementers = decrementers.stream().collect(Collectors.toMap(StockDecrementer::mode, Function.identity()));
+        this.configuredMode = properties.lockingMode();
+        if (!this.decrementers.containsKey(configuredMode)) {
+            throw new IllegalStateException("No StockDecrementer for allocation.locking-mode=" + configuredMode);
+        }
+    }
+
+    /**
+     * allocation.locking-mode, unless the demo console asked for another one on this request. DemoContext is empty
+     * whenever demo.enabled is false, so then this is always the configured mode.
+     */
+    private StockDecrementer stockDecrementer() {
+        return decrementers.get(DemoContext.lockingMode().orElse(configuredMode));
     }
 
     /**
@@ -74,7 +88,7 @@ public class AllocationService {
         Order order = new Order(itemId, quantityRequested, idempotencyKey, requestHash);
         OrderAuditService.Snapshot before = orderAudit.snapshot(order);
 
-        DecrementResult result = stockDecrementer.decrement(itemId, quantityRequested);
+        DecrementResult result = stockDecrementer().decrement(itemId, quantityRequested);
         if (!result.isDecremented()) {
             order.markFailed("Insufficient inventory: only " + result.available() + " available");
             Order failed = orderRepository.save(order);
