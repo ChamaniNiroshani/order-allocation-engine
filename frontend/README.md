@@ -1,34 +1,56 @@
 # Demo console
 
-React + TypeScript + Vite frontend for the Order Allocation Engine.
+React + TypeScript + Vite frontend for the Order Allocation Engine. Every screen talks to the real backend through one
+typed client ([`src/api/client.ts`](src/api/client.ts)), with relative URLs only: Vite proxies them in development, nginx
+does in Docker, so there is no CORS and no backend address in the code.
 
-**Status:** the Concurrency, Checkout saga and Warehouses pages run on mock data (`src/mocks/`). They do not call the backend yet, so nothing they
-show is evidence about the backend. About is static text (`src/pages/about/content.ts`); drop `public/architecture.png` in to fill its diagram slot.
+| Screen | Calls |
+|---|---|
+| Health badge | `GET /actuator/health/readiness`, every 10 s |
+| Concurrency | `POST /api/demo/concurrency-runs`, `GET /api/inventory/{id}` |
+| Checkout saga | `GET/POST /api/inventory`, `POST /api/checkout` (with `X-Demo-Payment`), `GET /api/orders/{id}/history` |
+| Warehouses | `GET /api/warehouses`, `GET /api/batches`, `POST /api/fulfilments` (one per strategy), `POST /api/demo/reset` |
 
-```bash
-npm install
+The three strategies are decided by the backend. The page only shows what it answered.
+
+## Run it (development)
+
+Start the backend with the **demo profile** (it switches on the demo endpoints and loads the demo warehouses), then the console:
+
+```powershell
+# terminal 1, repository root: PostgreSQL and the backend
+docker compose up -d postgres
+$env:SPRING_PROFILES_ACTIVE = "demo"; $env:SPRING_DOCKER_COMPOSE_ENABLED = "false"
+.\mvnw.cmd spring-boot:run
+
+# terminal 2, in frontend/
+npm install      # first time only
 npm run dev      # http://localhost:5173
-npm run build    # static files in dist/
-npm run lint
 ```
 
-- Preview states: `/?mock=down` (backend unreachable) and `/?mock=oversell` (red verdict).
-- The dev server proxies `/api`, `/actuator` and Swagger to `http://localhost:8080`; set `BACKEND_URL` to change it.
-  The Swagger link therefore needs the backend running.
+The dev server proxies `/api`, `/actuator` and Swagger to `http://localhost:8080`; set `BACKEND_URL` to change it.
 
-## Open point before wiring the API
+```bash
+npm run lint
+npm run build    # static files in dist/
+```
 
-The locking strategy is a server setting (`allocation.locking-mode`), not a request field, and no endpoint reports
-it. The strategy selector cannot change the real backend as it is today.
+## Without the demo profile
 
-The payment outcome (approve, decline, time out) is the same kind of problem: the fake gateway decides from the
-server settings `payment.fake.failure-rate` and `payment.fake.timeout-rate`, not from the request.
+The backend still works, but the demo pieces say so instead of failing quietly: the Concurrency and Warehouses pages show
+"The demo features are switched off", and Checkout shows a notice when the payment outcome you chose was ignored.
 
-The Warehouses page needs API work too:
+## Mock mode
 
-- `/api/warehouses` and `/api/batches` only accept POST, so the map and the stock table cannot be read from the backend.
-- `POST /api/fulfilments` really allocates stock, so calling it once per strategy would make each one see less stock.
-  A comparison needs a dry-run endpoint.
-- Nothing can reset the demo data.
+`VITE_USE_MOCKS=true npm run dev` fakes only two things, to design the red **Oversell** verdict that a correct backend never
+produces: the concurrency run (it over-allocates by 3) and the health badge (`/?mock=down`). "Mock data" shows in the top bar
+while it is on. Everything else still calls the backend.
 
-Until then `src/mocks/warehouses.ts` holds a copy of the three Java strategy rules. Keep them in step.
+## Things to know
+
+- A run is sent **by the server**: a browser opens about 6 connections per host over HTTP/1.1, so it cannot send 200 orders at once
+  (ADR-0011).
+- Comparing strategies resets the demo data before each call, because a real allocation takes stock and would starve the next
+  strategy. The stock table afterwards is the seed again.
+- The checkout timeline replays the order's audit rows one by one so it can be watched. The times shown are the real ones.
+- Runs, checkouts and comparisons are kept in the page only. There is no API to list them.

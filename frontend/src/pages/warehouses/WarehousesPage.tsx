@@ -1,54 +1,43 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { ErrorBanner, NoticeBanner } from '../../components/ErrorBanner'
 import { PageHeader } from '../../components/PageHeader'
 import { UnreachableBanner } from '../../components/UnreachableBanner'
-import { DEFAULT_DELIVERY, TIER_DEFAULT } from '../../api/domain'
-import type { Point, Sku, Tier } from '../../api/domain'
-import { BATCHES, planAll } from '../../mocks/warehouses'
+import { DEFAULT_DELIVERY } from '../../api/domain'
+import type { Point, Strategy } from '../../api/domain'
 import { BatchesCard } from './BatchesCard'
 import { MapCard } from './MapCard'
 import { OrderCard } from './OrderCard'
 import type { OrderForm } from './OrderCard'
 import { StrategyCard } from './StrategyCard'
+import { useWarehouses } from './useWarehouses'
 import styles from './WarehousesPage.module.css'
 
-interface Compared {
-  sku: Sku
-  quantity: number
-  tier: Tier
-  delivery: Point
-}
-
-const DEFAULT_FORM: OrderForm = { sku: 'RICE-5KG', quantity: '120', tier: 'PRIORITY' }
-const DEFAULT_COMPARED: Compared = { sku: 'RICE-5KG', quantity: 120, tier: 'PRIORITY', delivery: DEFAULT_DELIVERY }
+const STRATEGIES: Strategy[] = ['NEAREST', 'FEFO', 'SPLIT']
+const DEFAULT_FORM: OrderForm = { sku: 'MILK-1L', quantity: '60', tier: 'PRIORITY' }
 
 export function WarehousesPage({ backendUp }: { backendUp: boolean }) {
   const [form, setForm] = useState(DEFAULT_FORM)
   const [delivery, setDelivery] = useState<Point>(DEFAULT_DELIVERY)
-  const [compared, setCompared] = useState(DEFAULT_COMPARED) // what the result cards were computed from
-  const [comparing, setComparing] = useState(false)
+  const data = useWarehouses()
+  const busy = data.busy !== 'idle'
 
-  // stands in for the request time; replace with the API call
-  useEffect(() => {
-    if (!comparing) return
-    const timer = setTimeout(() => {
-      setCompared({ sku: form.sku, quantity: Number(form.quantity), tier: form.tier, delivery })
-      setComparing(false)
-    }, 600)
-    return () => clearTimeout(timer)
-  }, [comparing, form, delivery])
-
-  // a comparison is a dry run: it reserves nothing, so all three see the same stock
-  const plans = planAll(compared.sku, compared.quantity, compared.delivery)
+  // the SKU in the form, or the first one the backend has when that one does not exist
+  const sku = data.skus.includes(form.sku) ? form.sku : (data.skus[0] ?? '')
   const outdated =
-    form.sku !== compared.sku ||
-    Number(form.quantity) !== compared.quantity ||
-    form.tier !== compared.tier ||
-    delivery !== compared.delivery
+    data.compared !== null &&
+    (sku !== data.compared.sku ||
+      Number(form.quantity) !== data.compared.quantity ||
+      form.tier !== data.compared.tier ||
+      delivery !== data.compared.delivery)
 
-  function reset() {
+  function compare() {
+    void data.compare({ sku, quantity: Number(form.quantity), tier: form.tier, delivery })
+  }
+
+  async function reset() {
     setForm(DEFAULT_FORM)
     setDelivery(DEFAULT_DELIVERY)
-    setCompared(DEFAULT_COMPARED)
+    await data.reset()
   }
 
   return (
@@ -56,21 +45,44 @@ export function WarehousesPage({ backendUp }: { backendUp: boolean }) {
       <PageHeader title="Warehouse strategies" subtitle="NEAREST ships from one close warehouse, FEFO ships what expires first, SPLIT combines warehouses." />
 
       <div className={styles.columns}>
-        {/* the pin is locked while a comparison runs, like the form */}
-        <MapCard delivery={delivery} onChange={(point) => !comparing && backendUp && setDelivery(point)} />
+        {/* the pin is locked while the backend is asked, like the form */}
+        <MapCard warehouses={data.warehouses} delivery={delivery} onChange={(point) => !busy && backendUp && setDelivery(point)} />
         <div className={styles.right}>
-          <OrderCard form={form} comparing={comparing} disabled={!backendUp} onChange={setForm} onCompare={() => setComparing(true)} onReset={reset} />
-          {outdated && !comparing && (
+          <OrderCard
+            form={{ ...form, sku }}
+            skus={data.skus}
+            comparing={busy}
+            disabled={!backendUp}
+            onChange={setForm}
+            onCompare={compare}
+            onReset={reset}
+          />
+          {data.busy === 'comparing' && (
+            <p className={styles.outdated} role="status">
+              {data.progress}
+            </p>
+          )}
+          {data.error !== null && <ErrorBanner error={data.error} />}
+          {data.loaded && data.warehouses.length === 0 && data.error === null && (
+            <NoticeBanner>No warehouses yet. Start the backend with the demo profile to load the demo data.</NoticeBanner>
+          )}
+          {outdated && !busy && (
             <p className={styles.outdated} role="status">
               The order changed. Compare strategies again to update the results below.
             </p>
           )}
-          <div className={`${styles.results} ${outdated ? styles.faded : ''}`} aria-busy={comparing}>
-            {plans.map((plan) => (
-              <StrategyCard key={plan.strategy} plan={plan} isTierDefault={TIER_DEFAULT[compared.tier] === plan.strategy} />
+          <div className={`${styles.results} ${outdated ? styles.faded : ''}`} aria-busy={busy}>
+            {STRATEGIES.map((strategy) => (
+              <StrategyCard key={strategy} strategy={strategy} plan={data.plans?.find((plan) => plan.strategy === strategy) ?? null} />
             ))}
           </div>
-          <BatchesCard batches={BATCHES.filter((batch) => batch.sku === form.sku)} />
+          {data.plans && (
+            <p className={styles.caption}>
+              Each strategy was asked on the same fresh stock: the demo data is reset before every call and once more at the end, so
+              the table below shows the stock the comparison started from.
+            </p>
+          )}
+          <BatchesCard batches={data.batches.filter((batch) => batch.sku === sku)} warehouses={data.warehouses} />
         </div>
       </div>
 

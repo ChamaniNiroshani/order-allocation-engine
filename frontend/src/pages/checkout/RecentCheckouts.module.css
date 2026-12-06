@@ -12,3 +12,6 @@
 .CANCELLED { background: #fddfc1; }
 .timeout { background: #fdf2c2; color: #7a6000; }
 .FAILED { background: var(--nostock-bg); color: var(--nostock-fg); }
+
+.table td.empty { color: var(--muted); }
+.EXPIRED { background: #fddfc1; color: #a8420c; }

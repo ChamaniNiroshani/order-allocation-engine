@@ -1,33 +1,24 @@
-import { useState } from 'react'
+import { ErrorBanner } from '../../components/ErrorBanner'
 import { PageHeader } from '../../components/PageHeader'
 import { UnreachableBanner } from '../../components/UnreachableBanner'
-import { initialHistory, summarize } from '../../mocks/concurrency'
 import { LiveRunCard } from './LiveRunCard'
 import { RunsTable } from './RunsTable'
 import { SetupCard } from './SetupCard'
-import { useMockRun } from './useMockRun'
+import { useConcurrencyRun } from './useConcurrencyRun'
 import { VerdictCard } from './VerdictCard'
 import styles from './ConcurrencyPage.module.css'
 
-interface Props {
-  backendUp: boolean
-  forceOversell: boolean
-}
-
-export function ConcurrencyPage({ backendUp, forceOversell }: Props) {
-  const [history, setHistory] = useState(initialHistory)
-  const { run, phase, elapsedMs, responses, start, reset } = useMockRun(
-    (summary) => setHistory((previous) => [summary, ...previous].slice(0, 5)),
-    forceOversell,
-  )
+export function ConcurrencyPage({ backendUp }: { backendUp: boolean }) {
+  const { phase, config, result, summary, history, error, elapsedMs, start, reset } = useConcurrencyRun()
 
   return (
     <div className={styles.page}>
       <PageHeader title="Concurrency demo" subtitle="Fire many orders at once against limited stock. Oversell must stay at 0." />
 
       <SetupCard running={phase === 'running'} disabled={!backendUp} onStart={start} onReset={reset} />
-      <LiveRunCard run={run} phase={phase} responses={responses} elapsedMs={elapsedMs} />
-      {phase === 'finished' && run && <VerdictCard summary={summarize(run)} />}
+      {error !== null && <ErrorBanner error={error} />}
+      <LiveRunCard phase={phase} config={config} result={result} elapsedMs={elapsedMs} />
+      {phase === 'finished' && summary && <VerdictCard summary={summary} />}
       <RunsTable runs={history} />
 
       {!backendUp && <UnreachableBanner />}

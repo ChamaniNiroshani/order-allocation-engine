@@ -51,3 +51,4 @@
   line-height: 16px;
 }
 .explanation svg { flex-shrink: 0; color: #1067fb; }
+.idle { margin: 8px 6px 14px; color: var(--muted); font-size: 12.5px; }

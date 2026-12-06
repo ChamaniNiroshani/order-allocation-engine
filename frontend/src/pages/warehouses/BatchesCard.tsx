@@ -1,11 +1,24 @@
 import { Card } from '../../components/Card'
 import { WarehouseIcon } from '../../components/icons'
-import type { Batch } from '../../api/domain'
-import { isUsable } from '../../mocks/warehouses'
-import { WAREHOUSE_COLOR } from './colors'
+import { batchLabel, shortId } from '../../api/domain'
+import type { Batch, Warehouse } from '../../api/domain'
+import { warehouseColors } from './colors'
 import styles from './BatchesCard.module.css'
 
-export function BatchesCard({ batches }: { batches: Batch[] }) {
+const today = () => {
+  const d = new Date()
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+}
+
+interface Props {
+  batches: Batch[]
+  warehouses: Warehouse[]
+}
+
+export function BatchesCard({ batches, warehouses }: Props) {
+  const colors = warehouseColors(warehouses)
+  const now = today()
+
   return (
     <Card label="Batches in stock" className={styles.card}>
       <h2 className={styles.title}>Batches in stock</h2>
@@ -20,20 +33,29 @@ export function BatchesCard({ batches }: { batches: Batch[] }) {
             </tr>
           </thead>
           <tbody>
+            {batches.length === 0 && (
+              <tr>
+                <td colSpan={4} className={styles.empty}>
+                  No batches for this SKU.
+                </td>
+              </tr>
+            )}
             {batches.map((batch) => (
-              <tr key={batch.code}>
+              <tr key={batch.id}>
                 <td>
                   <span className={styles.warehouse}>
-                    <span style={{ color: WAREHOUSE_COLOR[batch.warehouse], display: 'flex' }}>
+                    <span style={{ color: colors.get(batch.warehouseId), display: 'flex' }}>
                       <WarehouseIcon size={18} />
                     </span>
-                    {batch.warehouse}
+                    {warehouses.find((w) => w.id === batch.warehouseId)?.name ?? shortId(batch.warehouseId)}
                   </span>
                 </td>
-                <td>{batch.code}</td>
+                <td className="mono" title={batch.id}>
+                  {batchLabel(batch.id)}
+                </td>
                 <td>
-                  {batch.expiry}
-                  {!isUsable(batch) && <span className={styles.unusable}>not shippable</span>}
+                  {batch.expiry ?? 'never expires'}
+                  {batch.expiry !== null && batch.expiry < now && <span className={styles.unusable}>expired</span>}
                 </td>
                 <td>{batch.available}</td>
               </tr>

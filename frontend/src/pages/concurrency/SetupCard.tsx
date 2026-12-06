@@ -15,7 +15,7 @@ const DEFAULTS = { startingStock: '100', orders: '200', quantity: '1' }
 
 const FIELDS = [
   { name: 'startingStock', label: 'Starting stock', min: 0, max: 100000 },
-  { name: 'orders', label: 'Orders to fire', min: 1, max: 2000 },
+  { name: 'orders', label: 'Orders to fire', min: 1, max: 500 },
   { name: 'quantity', label: 'Quantity per order', min: 1, max: 1000 },
 ] as const
 

@@ -53,3 +53,7 @@
   .row > div { grid-column: 2; }
   .group + .group::before { left: 0; right: 0; }
 }
+
+.empty { margin: 12px 0 0; color: var(--muted); }
+.status.EXPIRED { background: #fff3e8; color: var(--declined-fg); }
+.EXPIRED .code { background: #fee0c6; }

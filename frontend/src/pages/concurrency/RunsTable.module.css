@@ -15,3 +15,5 @@
 .oversell { display: inline-block; min-width: 43px; border-radius: 999px; text-align: center; line-height: 23px; font-weight: 700; }
 .safe { background: var(--success-bg); color: var(--success-fg); }
 .oversold { background: var(--error-bg); color: var(--error-fg); }
+
+.table td.empty { color: var(--muted); }

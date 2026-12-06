@@ -1,0 +1,13 @@
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid #f99899;
+  border-radius: var(--radius);
+  background: var(--error-bg);
+  color: #330000;
+}
+.retry { color: var(--muted); }
+.notice { border-color: #f1d37a; background: #fff8e1; color: #5c4400; }

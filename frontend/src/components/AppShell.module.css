@@ -54,10 +54,13 @@
   border-radius: 999px;
   font-weight: 500;
 }
+.checking { color: var(--muted); background: var(--surface-2); border-color: var(--border); }
+.checking .dot { background: #c9ced8; }
 .up { color: #153019; background: var(--success-bg); border-color: #caf1db; }
 .up .dot { background: #108939; }
 .down { color: var(--error-fg); background: var(--error-bg); border-color: #fddad8; }
 .down .dot { background: var(--red); }
+.mockTag { padding: 0 8px; border: 1px dashed var(--border); border-radius: 999px; color: var(--muted); font-size: 12px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; }
 .swagger { display: inline-flex; align-items: center; gap: 8px; color: #1659f2; font-size: 15px; font-weight: 500; }
 

@@ -5,34 +5,49 @@ import { Card } from '../../components/Card'
 import { CheckIcon, ChevronDownIcon, CopyIcon, PlayIcon, ResetIcon } from '../../components/icons'
 import { NumberField } from '../../components/NumberField'
 import { Segmented } from '../../components/Segmented'
-import { OUTCOMES } from '../../api/domain'
+import { OUTCOMES, shortId } from '../../api/domain'
 import type { PaymentOutcome, StockItem } from '../../api/domain'
 import styles from './CheckoutForm.module.css'
 
 interface Props {
   items: StockItem[]
+  itemsLoaded: boolean
   running: boolean
   retrying: boolean
   disabled: boolean
-  idempotencyKey: string
-  onCheckout: (itemCode: string, quantity: number, outcome: PaymentOutcome) => void
+  idempotencyKey: string | null
+  newItemStock: number
+  onCheckout: (itemId: string, quantity: number, outcome: PaymentOutcome) => void
   onRetry: () => void
+  onNewItem: () => Promise<string | undefined>
 }
 
-export function CheckoutForm({ items, running, retrying, disabled, idempotencyKey, onCheckout, onRetry }: Props) {
-  const [itemCode, setItemCode] = useState(items[0].code)
+export function CheckoutForm(props: Props) {
+  const { items, itemsLoaded, running, retrying, disabled, idempotencyKey, newItemStock, onCheckout, onRetry, onNewItem } = props
+  const [chosenId, setChosenId] = useState('')
   const [quantity, setQuantity] = useState('5')
   const [outcome, setOutcome] = useState<PaymentOutcome>('approve')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
-  const locked = disabled || running || retrying
-  const item = items.find((i) => i.code === itemCode)!
+  const [creating, setCreating] = useState(false)
+  const locked = disabled || running || retrying || creating
+
+  // the chosen item, or the first one until something is chosen (or the chosen one is gone)
+  const item = items.find((i) => i.itemId === chosenId) ?? items[0]
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
-    onCheckout(itemCode, Number(quantity), outcome)
+    if (item) onCheckout(item.itemId, Number(quantity), outcome)
+  }
+
+  async function handleNewItem() {
+    setCreating(true)
+    const id = await onNewItem()
+    if (id) setChosenId(id)
+    setCreating(false)
   }
 
   async function copyKey() {
+    if (!idempotencyKey) return
     try {
       await navigator.clipboard.writeText(idempotencyKey)
       setCopiedKey(idempotencyKey)
@@ -46,20 +61,23 @@ export function CheckoutForm({ items, running, retrying, disabled, idempotencyKe
       <h2>New checkout</h2>
       <form className={styles.form} onSubmit={handleSubmit}>
         <div className={styles.field}>
-          <label className={styles.label} htmlFor="item">
-            Item
-          </label>
+          <div className={styles.labelRow}>
+            <label className={styles.label} htmlFor="item">
+              Item
+            </label>
+            <button type="button" className={styles.newItem} disabled={locked} onClick={handleNewItem}>
+              + New item ({newItemStock} units)
+            </button>
+          </div>
           {/* the real <select> lies invisibly on top, so the box can show a stock pill */}
           <div className={styles.select}>
-            <span className={styles.itemName}>
-              {item.code} — {item.name}
-            </span>
-            <span className={styles.stock}>Stock: {item.available}</span>
+            <span className={`${styles.itemName} mono`}>{item ? item.itemId : itemsLoaded ? 'No items yet' : 'Loading items…'}</span>
+            {item && <span className={styles.stock}>Stock: {item.available}</span>}
             <ChevronDownIcon size={16} />
-            <select id="item" value={itemCode} disabled={locked} onChange={(e) => setItemCode(e.target.value)}>
+            <select id="item" value={item?.itemId ?? ''} disabled={locked || items.length === 0} onChange={(e) => setChosenId(e.target.value)}>
               {items.map((option) => (
-                <option key={option.code} value={option.code}>
-                  {option.code} — {option.name} (stock: {option.available})
+                <option key={option.itemId} value={option.itemId}>
+                  {shortId(option.itemId)} (stock: {option.available})
                 </option>
               ))}
             </select>
@@ -70,7 +88,7 @@ export function CheckoutForm({ items, running, retrying, disabled, idempotencyKe
 
         <Segmented name="outcome" label="Payment outcome" options={OUTCOMES} value={outcome} disabled={locked} className={styles.outcome} onChange={setOutcome} />
 
-        <Button type="submit" loading={running} disabled={disabled || retrying} icon={<PlayIcon size={18} />}>
+        <Button type="submit" loading={running} disabled={disabled || retrying || creating || !item} icon={<PlayIcon size={18} />}>
           Checkout
         </Button>
       </form>
@@ -78,13 +96,13 @@ export function CheckoutForm({ items, running, retrying, disabled, idempotencyKe
       <div className={styles.keyBlock}>
         <span className={styles.label}>Idempotency-Key</span>
         <div className={styles.keyBox}>
-          <code className="mono">{idempotencyKey}</code>
-          <button type="button" aria-label="Copy Idempotency-Key" onClick={copyKey}>
-            {copiedKey === idempotencyKey ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
+          {idempotencyKey ? <code className="mono">{idempotencyKey}</code> : <span className={styles.muted}>Created when you check out.</span>}
+          <button type="button" aria-label="Copy Idempotency-Key" disabled={!idempotencyKey} onClick={copyKey}>
+            {copiedKey !== null && copiedKey === idempotencyKey ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
           </button>
         </div>
         {/* allowed while the checkout runs: that is the case the backend answers with 202 */}
-        <Button variant="secondary" loading={retrying} disabled={disabled} icon={<ResetIcon size={18} />} onClick={onRetry}>
+        <Button variant="secondary" loading={retrying} disabled={disabled || !idempotencyKey} icon={<ResetIcon size={18} />} onClick={onRetry}>
           Retry with same key
         </Button>
       </div>

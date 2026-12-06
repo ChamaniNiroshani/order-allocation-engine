@@ -32,6 +32,13 @@ export function RunsTable({ runs }: { runs: RunSummary[] }) {
             </tr>
           </thead>
           <tbody>
+            {runs.length === 0 && (
+              <tr>
+                <td colSpan={COLUMNS.length} className={styles.empty}>
+                  No runs yet.
+                </td>
+              </tr>
+            )}
             {runs.map((run) => (
               <tr key={run.id}>
                 <td>

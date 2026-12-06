@@ -18,3 +18,4 @@
 @media (max-width: 760px) {
   .results { grid-template-columns: minmax(0, 1fr); }
 }
+.caption { color: var(--muted); font-size: 12.5px; margin-top: -6px; }

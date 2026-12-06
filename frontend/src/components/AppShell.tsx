@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { USE_MOCKS } from '../api/client'
+import type { Health } from '../api/useBackendHealth'
 import { PAGES } from '../pages'
 import type { PagePath } from '../pages'
 import { BoltIcon, CartIcon, ExternalIcon, InfoIcon, LogoIcon, WarehouseIcon } from './icons'
@@ -11,13 +13,15 @@ const NAV_ICONS = {
   about: InfoIcon,
 }
 
+const LABELS: Record<Health, string> = { checking: '…', up: 'UP', down: 'DOWN' }
+
 interface Props {
   current: PagePath
-  backendUp: boolean
+  health: Health
   children: ReactNode
 }
 
-export function AppShell({ current, backendUp, children }: Props) {
+export function AppShell({ current, health, children }: Props) {
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
@@ -47,9 +51,10 @@ export function AppShell({ current, backendUp, children }: Props) {
 
       <div className={styles.main}>
         <header className={styles.topbar}>
-          <span className={`${styles.health} ${backendUp ? styles.up : styles.down}`} role="status">
+          {USE_MOCKS && <span className={styles.mockTag}>Mock data</span>}
+          <span className={`${styles.health} ${styles[health]}`} role="status">
             <span className={styles.dot} aria-hidden="true" />
-            Backend: {backendUp ? 'UP' : 'DOWN'}
+            Backend: {LABELS[health]}
           </span>
           <a className={styles.swagger} href="/swagger-ui.html" target="_blank" rel="noreferrer">
             Swagger <ExternalIcon size={16} />
