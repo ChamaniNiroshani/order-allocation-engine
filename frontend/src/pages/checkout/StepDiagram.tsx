@@ -1,5 +1,5 @@
 import { CheckIcon } from '../../components/icons'
-import type { SagaStatus } from '../../mocks/checkout'
+import type { SagaStatus } from '../../api/domain'
 import styles from './StepDiagram.module.css'
 
 type StepState = 'waiting' | 'active' | 'done' | 'stopped'

@@ -1,5 +1,5 @@
 import { CheckBadgeIcon, WarningIcon } from '../../components/icons'
-import type { RunSummary } from '../../mocks/concurrency'
+import type { RunSummary } from '../../api/domain'
 import { seconds, strategyLabel } from './strategies'
 import styles from './VerdictCard.module.css'
 

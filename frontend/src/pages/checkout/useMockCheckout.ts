@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { createMockCheckout, finalStatus, initialCheckouts, initialItems, stockAt } from '../../mocks/checkout'
-import type { MockCheckout, MockItem, PaymentOutcome, SagaStatus } from '../../mocks/checkout'
+import { finalStatus } from '../../api/domain'
+import type { Checkout, PaymentOutcome, SagaStatus, StockItem } from '../../api/domain'
+import { createCheckout, initialCheckouts, initialItems, stockAt } from '../../mocks/checkout'
 
 export type Phase = 'running' | 'done'
 
@@ -11,8 +12,8 @@ const RETRY_MS = 500
 
 /** Plays a mock saga step by step. This is the part to replace with fetch calls later. */
 export function useMockCheckout() {
-  const [items, setItems] = useState<MockItem[]>(initialItems)
-  const [checkouts, setCheckouts] = useState<MockCheckout[]>(initialCheckouts) // newest first
+  const [items, setItems] = useState<StockItem[]>(initialItems)
+  const [checkouts, setCheckouts] = useState<Checkout[]>(initialCheckouts) // newest first
   const current = checkouts[0]
   const [shown, setShown] = useState(current.transitions.length) // transitions of `current` visible so far
   const [retry, setRetry] = useState<Retry>('none')
@@ -43,7 +44,7 @@ export function useMockCheckout() {
 
   function start(itemCode: string, quantity: number, outcome: PaymentOutcome) {
     const item = items.find((i) => i.code === itemCode)!
-    const next = createMockCheckout(item, quantity, outcome, checkouts.length + 1)
+    const next = createCheckout(item, quantity, outcome, checkouts.length + 1)
     const final = stockAt(next, finalStatus(next))
     // the stored stock is the end result; while running, currentItems overrides it
     setItems(items.map((i) => (i.code === itemCode ? { ...i, available: final.available } : i)))

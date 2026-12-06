@@ -4,8 +4,8 @@ import { Card } from '../../components/Card'
 import { ChevronDownIcon, ResetIcon, ScaleIcon } from '../../components/icons'
 import { NumberField } from '../../components/NumberField'
 import { Segmented } from '../../components/Segmented'
-import { SKUS } from '../../mocks/warehouses'
-import type { Sku, Tier } from '../../mocks/warehouses'
+import { SKUS } from '../../api/domain'
+import type { Sku, Tier } from '../../api/domain'
 import styles from './OrderCard.module.css'
 
 const TIERS = [

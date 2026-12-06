@@ -1,5 +1,5 @@
 import { Card } from '../../components/Card'
-import type { RunSummary } from '../../mocks/concurrency'
+import type { RunSummary } from '../../api/domain'
 import { seconds, strategyLabel } from './strategies'
 import styles from './RunsTable.module.css'
 

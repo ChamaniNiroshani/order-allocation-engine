@@ -1,7 +1,7 @@
 import { Card } from '../../components/Card'
 import { WarehouseIcon } from '../../components/icons'
+import type { Batch } from '../../api/domain'
 import { isUsable } from '../../mocks/warehouses'
-import type { Batch } from '../../mocks/warehouses'
 import { WAREHOUSE_COLOR } from './colors'
 import styles from './BatchesCard.module.css'
 

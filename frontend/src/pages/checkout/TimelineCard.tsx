@@ -1,8 +1,8 @@
 import { Card } from '../../components/Card'
 import { Mark } from '../../components/icons'
 import type { MarkKind } from '../../components/icons'
-import { finalStatus } from '../../mocks/checkout'
-import type { MockCheckout, SagaStatus, Transition } from '../../mocks/checkout'
+import { finalStatus } from '../../api/domain'
+import type { Checkout, SagaStatus, Transition } from '../../api/domain'
 import { StepDiagram } from './StepDiagram'
 import type { Phase, Retry } from './useMockCheckout'
 import styles from './TimelineCard.module.css'
@@ -19,7 +19,7 @@ const STATUS_MARK: Record<SagaStatus, MarkKind> = {
 type Tint = 'green' | 'amber' | 'red' | 'blue'
 
 /** The icon of one timeline row depends on how that order ended. */
-function rowMark(checkout: MockCheckout, finished: boolean, last: boolean): [MarkKind, Tint] {
+function rowMark(checkout: Checkout, finished: boolean, last: boolean): [MarkKind, Tint] {
   if (!finished) return ['clock', 'blue']
   const end = finalStatus(checkout)
   if (end === 'CONFIRMED') return ['check', 'green']
@@ -28,7 +28,7 @@ function rowMark(checkout: MockCheckout, finished: boolean, last: boolean): [Mar
   return last ? ['cross', 'red'] : ['bang', 'amber']
 }
 
-function Rows({ checkout, transitions, finished }: { checkout: MockCheckout; transitions: Transition[]; finished: boolean }) {
+function Rows({ checkout, transitions, finished }: { checkout: Checkout; transitions: Transition[]; finished: boolean }) {
   return (
     <ol className={styles.group} aria-label={`Order ${checkout.orderId}`}>
       {transitions.map((transition, index) => {
@@ -53,8 +53,8 @@ function Rows({ checkout, transitions, finished }: { checkout: MockCheckout; tra
 }
 
 interface Props {
-  current: MockCheckout
-  earlier: MockCheckout[]
+  current: Checkout
+  earlier: Checkout[]
   phase: Phase
   status: SagaStatus
   transitions: Transition[]

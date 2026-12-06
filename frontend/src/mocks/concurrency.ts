@@ -1,31 +1,6 @@
 // All mock data for the Concurrency page. Replace with real fetch calls when the API is wired.
 import type { LockingMode } from '../api/types'
-
-export interface RunConfig {
-  startingStock: number
-  orders: number
-  quantity: number
-  strategy: LockingMode
-}
-
-/** What one order request ended as: 201, 409, 503, or any other failure. */
-export type Outcome = 'allocated' | 'rejected' | 'contention' | 'error'
-
-export type Tally = Record<Outcome, number>
-
-export interface RunSummary extends Tally {
-  id: string
-  config: RunConfig
-  oversell: number
-  durationMs: number
-}
-
-export interface MockRun {
-  itemId: string
-  config: RunConfig
-  outcomes: Outcome[] // in the order the responses "arrive"
-  durationMs: number
-}
+import type { LiveRun, Outcome, RunConfig, RunSummary, Tally } from '../api/domain'
 
 // 31 of 200 optimistic requests give up with 503. The other two modes queue instead.
 const CONTENTION_SHARE: Record<LockingMode, number> = {
@@ -41,7 +16,7 @@ const MS_PER_200_ORDERS: Record<LockingMode, number> = {
 }
 
 /** forceOversell lets the red verdict state be previewed; a correct backend never produces it. */
-export function createMockRun(config: RunConfig, forceOversell = false): MockRun {
+export function createLiveRun(config: RunConfig, forceOversell = false): LiveRun {
   const { startingStock, orders, quantity, strategy } = config
   const contention = Math.round(orders * CONTENTION_SHARE[strategy])
   let toAllocate = Math.floor(startingStock / quantity) + (forceOversell ? 3 : 0)
@@ -71,7 +46,7 @@ export function tally(outcomes: Outcome[]): Tally {
   return counts
 }
 
-export function summarize(run: MockRun): RunSummary {
+export function summarize(run: LiveRun): RunSummary {
   const counts = tally(run.outcomes)
   return {
     ...counts,

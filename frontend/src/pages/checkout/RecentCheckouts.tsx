@@ -1,6 +1,6 @@
 import { Card } from '../../components/Card'
-import { finalStatus, OUTCOMES } from '../../mocks/checkout'
-import type { MockCheckout } from '../../mocks/checkout'
+import { finalStatus, OUTCOMES } from '../../api/domain'
+import type { Checkout } from '../../api/domain'
 import styles from './RecentCheckouts.module.css'
 
 const COLUMNS = [
@@ -13,7 +13,7 @@ const COLUMNS = [
   { title: 'Time', width: '13.5%' },
 ]
 
-export function RecentCheckouts({ checkouts }: { checkouts: MockCheckout[] }) {
+export function RecentCheckouts({ checkouts }: { checkouts: Checkout[] }) {
   return (
     <Card label="Recent checkouts" className={styles.card}>
       <h2 className={styles.title}>Recent checkouts</h2>

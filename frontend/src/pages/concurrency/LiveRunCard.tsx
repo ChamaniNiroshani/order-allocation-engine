@@ -1,6 +1,6 @@
 import { Card } from '../../components/Card'
+import type { LiveRun } from '../../api/domain'
 import { tally } from '../../mocks/concurrency'
-import type { MockRun } from '../../mocks/concurrency'
 import { seconds } from './strategies'
 import type { Phase } from './useMockRun'
 import styles from './LiveRunCard.module.css'
@@ -15,7 +15,7 @@ const COUNTERS = [
 const HEADINGS: Record<Phase, string> = { idle: 'Ready', running: 'Running…', finished: 'Finished' }
 
 interface Props {
-  run: MockRun | null
+  run: LiveRun | null
   phase: Phase
   responses: number
   elapsedMs: number
