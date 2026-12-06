@@ -191,6 +191,7 @@ docker compose --profile app up -d --build
 
 | What | URL |
 |---|---|
+| Demo console | http://localhost:8088 |
 | App | http://localhost:8081 |
 | Swagger UI | http://localhost:8081/swagger-ui.html |
 | Grafana | http://localhost:3000/d/allocation-engine/allocation-engine |
