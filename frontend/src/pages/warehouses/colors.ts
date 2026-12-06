@@ -1,4 +1,4 @@
-import type { Warehouse } from '../../api/domain'
+import type { Strategy, Warehouse } from '../../api/domain'
 
 const KNOWN: Record<string, string> = { Colombo: '#169a4d', Kandy: '#1d71fc', Galle: '#732acb' }
 const SPARE = ['#e08a0b', '#0f9bb0', '#c2185b', '#5d6b82']
@@ -12,3 +12,6 @@ export function warehouseColors(warehouses: Warehouse[]): Map<string, string> {
   }
   return colors
 }
+
+/** One colour per strategy: the top border of its result card and its lines on the map. */
+export const STRATEGY_COLORS: Record<Strategy, string> = { NEAREST: '#178d3d', FEFO: '#1457f8', SPLIT: '#732acb' }

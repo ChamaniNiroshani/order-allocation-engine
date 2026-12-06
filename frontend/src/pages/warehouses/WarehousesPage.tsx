@@ -8,6 +8,7 @@ import { BatchesCard } from './BatchesCard'
 import { MapCard } from './MapCard'
 import { OrderCard } from './OrderCard'
 import type { OrderForm } from './OrderCard'
+import { batchNames } from './labels'
 import { StrategyCard } from './StrategyCard'
 import { useWarehouses } from './useWarehouses'
 import styles from './WarehousesPage.module.css'
@@ -20,6 +21,7 @@ export function WarehousesPage({ backendUp }: { backendUp: boolean }) {
   const [delivery, setDelivery] = useState<Point>(DEFAULT_DELIVERY)
   const data = useWarehouses()
   const busy = data.busy !== 'idle'
+  const names = batchNames(data.batches)
 
   // the SKU in the form, or the first one the backend has when that one does not exist
   const sku = data.skus.includes(form.sku) ? form.sku : (data.skus[0] ?? '')
@@ -46,7 +48,7 @@ export function WarehousesPage({ backendUp }: { backendUp: boolean }) {
 
       <div className={styles.columns}>
         {/* the pin is locked while the backend is asked, like the form */}
-        <MapCard warehouses={data.warehouses} delivery={delivery} onChange={(point) => !busy && backendUp && setDelivery(point)} />
+        <MapCard warehouses={data.warehouses} plans={data.plans} delivery={delivery} onChange={(point) => !busy && backendUp && setDelivery(point)} />
         <div className={styles.right}>
           <OrderCard
             form={{ ...form, sku }}
@@ -73,7 +75,7 @@ export function WarehousesPage({ backendUp }: { backendUp: boolean }) {
           )}
           <div className={`${styles.results} ${outdated ? styles.faded : ''}`} aria-busy={busy}>
             {STRATEGIES.map((strategy) => (
-              <StrategyCard key={strategy} strategy={strategy} plan={data.plans?.find((plan) => plan.strategy === strategy) ?? null} />
+              <StrategyCard key={strategy} strategy={strategy} plan={data.plans?.find((plan) => plan.strategy === strategy) ?? null} batchNames={names} />
             ))}
           </div>
           {data.plans && (
@@ -82,7 +84,7 @@ export function WarehousesPage({ backendUp }: { backendUp: boolean }) {
               the table below shows the stock the comparison started from.
             </p>
           )}
-          <BatchesCard batches={data.batches.filter((batch) => batch.sku === sku)} warehouses={data.warehouses} />
+          <BatchesCard batches={data.batches.filter((batch) => batch.sku === sku)} warehouses={data.warehouses} batchNames={names} />
         </div>
       </div>
 

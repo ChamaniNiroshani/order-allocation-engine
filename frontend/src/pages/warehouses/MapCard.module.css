@@ -37,3 +37,5 @@
   font-size: 12px;
 }
 .note svg { flex-shrink: 0; color: #1067fb; }
+.routes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 11.5px; font-weight: 500; }
+.routes li { display: flex; align-items: center; gap: 6px; }

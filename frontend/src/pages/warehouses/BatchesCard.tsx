@@ -1,6 +1,6 @@
 import { Card } from '../../components/Card'
 import { WarehouseIcon } from '../../components/icons'
-import { batchLabel, shortId } from '../../api/domain'
+import { shortId } from '../../api/domain'
 import type { Batch, Warehouse } from '../../api/domain'
 import { warehouseColors } from './colors'
 import styles from './BatchesCard.module.css'
@@ -13,11 +13,14 @@ const today = () => {
 interface Props {
   batches: Batch[]
   warehouses: Warehouse[]
+  /** batch id to short name (b1, b2, ...) */
+  batchNames: Map<string, string>
 }
 
-export function BatchesCard({ batches, warehouses }: Props) {
+export function BatchesCard({ batches, warehouses, batchNames }: Props) {
   const colors = warehouseColors(warehouses)
   const now = today()
+  const isExpired = (batch: Batch) => batch.expiry !== null && batch.expiry < now
 
   return (
     <Card label="Batches in stock" className={styles.card}>
@@ -41,7 +44,7 @@ export function BatchesCard({ batches, warehouses }: Props) {
               </tr>
             )}
             {batches.map((batch) => (
-              <tr key={batch.id}>
+              <tr key={batch.id} className={isExpired(batch) ? styles.expired : undefined}>
                 <td>
                   <span className={styles.warehouse}>
                     <span style={{ color: colors.get(batch.warehouseId), display: 'flex' }}>
@@ -51,11 +54,11 @@ export function BatchesCard({ batches, warehouses }: Props) {
                   </span>
                 </td>
                 <td className="mono" title={batch.id}>
-                  {batchLabel(batch.id)}
+                  {batchNames.get(batch.id) ?? shortId(batch.id)}
                 </td>
                 <td>
                   {batch.expiry ?? 'never expires'}
-                  {batch.expiry !== null && batch.expiry < now && <span className={styles.unusable}>expired</span>}
+                  {isExpired(batch) && <span className={styles.unusable}>expired</span>}
                 </td>
                 <td>{batch.available}</td>
               </tr>
