@@ -2,6 +2,7 @@ package com.chamani.order_allocation_engine.model;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -22,6 +23,9 @@ public class InventoryItem {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal unitPrice = new BigDecimal("10.00");
 
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt = Instant.now();
+
     @Version
     private Long version;
 
@@ -38,4 +42,5 @@ public class InventoryItem {
     public void setQuantityReserved(Integer quantityReserved) { this.quantityReserved = quantityReserved; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public Long getVersion() { return version; }
+    public Instant getCreatedAt() { return createdAt; }
 }
