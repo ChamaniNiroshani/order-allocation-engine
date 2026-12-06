@@ -14,3 +14,4 @@ New records start from [the template](0000-template.md).
 | [0008](0008-observability-stack.md) | Observability stack | Micrometer and OpenTelemetry feed Prometheus, Grafana and Jaeger. |
 | [0009](0009-allocation-strategy-pattern.md) | Allocation strategy pattern | `NEAREST`, `FEFO` and `SPLIT` are pure functions behind one interface. |
 | [0010](0010-no-free-tier-hosting.md) | No free-tier hosting | The demo is a recorded video; the project stays deployment-ready but is not hosted. |
+| [0011](0011-demo-profile-and-server-side-concurrency-runs.md) | Demo profile, server-side runs | Demo features exist only with `demo.enabled`; the concurrency run happens inside the backend, because a browser cannot send requests at once. |

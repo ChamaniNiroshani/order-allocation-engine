@@ -21,6 +21,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -73,5 +75,17 @@ class DemoDisabledTest {
                         .header(DemoHeaderFilter.LOCKING_MODE_HEADER, "not-a-mode")
                         .content("{\"itemId\":\"" + item + "\",\"quantityRequested\":1}"))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void everyDemoEndpoint_is404_forEveryMethod() throws Exception {
+        String run = "{\"stock\":100,\"orders\":10,\"quantity\":1,\"lockingMode\":\"PESSIMISTIC\"}";
+
+        mockMvc.perform(post("/api/demo/concurrency-runs").contentType(MediaType.APPLICATION_JSON).content(run))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/demo/concurrency-runs")).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/demo/concurrency-runs")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/demo/anything-else").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
     }
 }

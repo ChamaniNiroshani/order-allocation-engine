@@ -31,6 +31,7 @@ public class OpenApiConfig {
     public static final String TAG_CHECKOUT = "checkout";
     public static final String TAG_FULFILMENT = "fulfilment";
     public static final String TAG_INVENTORY = "inventory";
+    public static final String TAG_DEMO = "demo";
 
     private static final String RESPONSES = "#/components/responses/";
     public static final String BAD_REQUEST = RESPONSES + "BadRequest";
@@ -57,7 +58,8 @@ public class OpenApiConfig {
                         new Tag().name(TAG_ORDERS).description("Direct allocation and order read endpoints"),
                         new Tag().name(TAG_CHECKOUT).description("Checkout saga: reserve, charge, confirm or compensate"),
                         new Tag().name(TAG_FULFILMENT).description("Multi-warehouse fulfilment, with its warehouses and batches"),
-                        new Tag().name(TAG_INVENTORY).description("Stock for the orders and checkout flows")))
+                        new Tag().name(TAG_INVENTORY).description("Stock for the orders and checkout flows"),
+                        new Tag().name(TAG_DEMO).description("Only with demo.enabled=true: helpers for the demo console")))
                 .components(new Components()
                         .addSchemas(ERROR_SCHEMA, errorSchema())
                         .addResponses("BadRequest", error("Invalid input: a missing or invalid header, field, path value or body"))
