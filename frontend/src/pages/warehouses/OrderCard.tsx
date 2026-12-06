@@ -4,8 +4,7 @@ import { Card } from '../../components/Card'
 import { ChevronDownIcon, ResetIcon, ScaleIcon } from '../../components/icons'
 import { NumberField } from '../../components/NumberField'
 import { Segmented } from '../../components/Segmented'
-import { SKUS } from '../../api/domain'
-import type { Sku, Tier } from '../../api/domain'
+import type { Tier } from '../../api/domain'
 import styles from './OrderCard.module.css'
 
 const TIERS = [
@@ -14,13 +13,14 @@ const TIERS = [
 ] as const
 
 export interface OrderForm {
-  sku: Sku
+  sku: string
   quantity: string
   tier: Tier
 }
 
 interface Props {
   form: OrderForm
+  skus: string[]
   comparing: boolean
   disabled: boolean
   onChange: (form: OrderForm) => void
@@ -28,7 +28,7 @@ interface Props {
   onReset: () => void
 }
 
-export function OrderCard({ form, comparing, disabled, onChange, onCompare, onReset }: Props) {
+export function OrderCard({ form, skus, comparing, disabled, onChange, onCompare, onReset }: Props) {
   const locked = disabled || comparing
 
   function handleSubmit(event: SubmitEvent) {
@@ -46,8 +46,8 @@ export function OrderCard({ form, comparing, disabled, onChange, onCompare, onRe
               SKU
             </label>
             <div className={styles.select}>
-              <select id="sku" value={form.sku} disabled={locked} onChange={(e) => onChange({ ...form, sku: e.target.value as Sku })}>
-                {SKUS.map((sku) => (
+              <select id="sku" value={form.sku} disabled={locked} onChange={(e) => onChange({ ...form, sku: e.target.value })}>
+                {skus.map((sku) => (
                   <option key={sku}>{sku}</option>
                 ))}
               </select>
@@ -75,7 +75,7 @@ export function OrderCard({ form, comparing, disabled, onChange, onCompare, onRe
           />
         </div>
         <div className={styles.actions}>
-          <Button type="submit" loading={comparing} disabled={disabled} icon={<ScaleIcon size={18} />}>
+          <Button type="submit" loading={comparing} disabled={disabled || skus.length === 0} icon={<ScaleIcon size={18} />}>
             Compare strategies
           </Button>
           <Button variant="secondary" disabled={locked} onClick={onReset} icon={<ResetIcon size={18} />}>

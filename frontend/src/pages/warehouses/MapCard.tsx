@@ -1,9 +1,8 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { Card } from '../../components/Card'
 import { Mark } from '../../components/icons'
-import type { Point } from '../../api/domain'
-import { WAREHOUSES } from '../../mocks/warehouses'
-import { WAREHOUSE_COLOR } from './colors'
+import type { Point, Warehouse } from '../../api/domain'
+import { warehouseColors } from './colors'
 import styles from './MapCard.module.css'
 
 // simplified coastline as [lon, lat], enough to recognise the island; not for measuring
@@ -31,14 +30,14 @@ const toPoint = (px: number, py: number): Point => ({
 
 const PIN = 'M0 0C-3 -7 -11 -12 -11 -19A11 11 0 1 1 11 -19C11 -12 3 -7 0 0Z'
 
-const LABELS = { Colombo: { dx: 10, dy: 1, w: 62 }, Kandy: { dx: 15, dy: -28, w: 50 }, Galle: { dx: 9, dy: -4, w: 44 } }
-
 interface Props {
+  warehouses: Warehouse[]
   delivery: Point
   onChange: (point: Point) => void
 }
 
-export function MapCard({ delivery, onChange }: Props) {
+export function MapCard({ warehouses, delivery, onChange }: Props) {
+  const colors = warehouseColors(warehouses)
   const dx = x(delivery.lon)
   const dy = y(delivery.lat)
 
@@ -70,18 +69,18 @@ export function MapCard({ delivery, onChange }: Props) {
           onKeyDown={handleKey}
         >
           <polygon className={styles.coast} points={COAST.map(([lon, lat]) => `${x(lon)},${y(lat)}`).join(' ')} />
-          {WAREHOUSES.map((w) => (
-            <line key={w.name} x1={x(w.lon)} y1={y(w.lat) - 8} x2={dx} y2={dy - 8} stroke={WAREHOUSE_COLOR[w.name]} strokeWidth="1.3" strokeDasharray="5 4" />
+          {warehouses.map((w) => (
+            <line key={w.id} x1={x(w.lon)} y1={y(w.lat) - 8} x2={dx} y2={dy - 8} stroke={colors.get(w.id)} strokeWidth="1.3" strokeDasharray="5 4" />
           ))}
-          {WAREHOUSES.map((w) => {
-            const label = LABELS[w.name]
+          {warehouses.map((w) => {
+            const labelWidth = w.name.length * 7 + 16
             return (
-              <g key={w.name} transform={`translate(${x(w.lon)} ${y(w.lat)})`}>
-                <path d={PIN} fill={WAREHOUSE_COLOR[w.name]} />
+              <g key={w.id} transform={`translate(${x(w.lon)} ${y(w.lat)})`}>
+                <path d={PIN} fill={colors.get(w.id)} />
                 <path d="M-5.5 -20.500 0 -25l5.500 4.500V-14h-11Z" fill="#fff" />
-                <path d="M-2 -19h4v5h-4z" fill={WAREHOUSE_COLOR[w.name]} />
-                <rect className={styles.labelBox} x={label.dx} y={label.dy} width={label.w} height="28" rx="6" />
-                <text className={styles.label} x={label.dx + label.w / 2} y={label.dy + 18}>
+                <path d="M-2 -19h4v5h-4z" fill={colors.get(w.id)} />
+                <rect className={styles.labelBox} x="12" y="-12" width={labelWidth} height="26" rx="6" />
+                <text className={styles.label} x={12 + labelWidth / 2} y="5">
                   {w.name}
                 </text>
               </g>
@@ -99,9 +98,9 @@ export function MapCard({ delivery, onChange }: Props) {
           </g>
         </svg>
         <ul className={styles.legend}>
-          {WAREHOUSES.map((w) => (
-            <li key={w.name}>
-              <span style={{ background: WAREHOUSE_COLOR[w.name] }} />
+          {warehouses.map((w) => (
+            <li key={w.id}>
+              <span style={{ background: colors.get(w.id) }} />
               {w.name}
             </li>
           ))}

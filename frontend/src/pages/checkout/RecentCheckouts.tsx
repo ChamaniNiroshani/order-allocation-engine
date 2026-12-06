@@ -1,5 +1,5 @@
 import { Card } from '../../components/Card'
-import { finalStatus, OUTCOMES } from '../../api/domain'
+import { finalStatus, OUTCOMES, shortId } from '../../api/domain'
 import type { Checkout } from '../../api/domain'
 import styles from './RecentCheckouts.module.css'
 
@@ -32,12 +32,23 @@ export function RecentCheckouts({ checkouts }: { checkouts: Checkout[] }) {
             </tr>
           </thead>
           <tbody>
+            {checkouts.length === 0 && (
+              <tr>
+                <td colSpan={COLUMNS.length} className={styles.empty}>
+                  No checkouts yet.
+                </td>
+              </tr>
+            )}
             {checkouts.map((checkout) => {
               const status = finalStatus(checkout)
               return (
                 <tr key={checkout.orderId}>
-                  <td className="mono">{checkout.orderId}</td>
-                  <td className="mono">{checkout.itemCode}</td>
+                  <td className="mono" title={checkout.orderId}>
+                    {shortId(checkout.orderId)}
+                  </td>
+                  <td className="mono" title={checkout.itemId}>
+                    {shortId(checkout.itemId)}
+                  </td>
                   <td className="mono">{checkout.quantity}</td>
                   <td>
                     <span className={`${styles.chip} ${styles[checkout.outcome]} mono`}>

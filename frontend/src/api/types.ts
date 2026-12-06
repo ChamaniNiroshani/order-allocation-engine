@@ -1,12 +1,30 @@
-// Shapes of the Spring Boot API. Keep in step with the Java DTOs in ../src/main/java.
+// Shapes of the Spring Boot API (what goes over the wire). Keep in step with the Java DTOs in ../src/main/java.
+// What the screens show is in ./domain.ts.
 
 /** allocation.locking-mode (LockingMode.java) */
 export type LockingMode = 'PESSIMISTIC' | 'OPTIMISTIC' | 'ATOMIC_UPDATE'
 
-/** POST /api/inventory */
-export interface CreateInventoryRequest {
-  quantityAvailable: number
+export type CustomerTier = 'PRIORITY' | 'STANDARD'
+export type StrategyType = 'NEAREST' | 'FEFO' | 'SPLIT'
+
+/** The body of every error response (GlobalExceptionHandler): 400, 404, 422, 429, 500, 502, 503. */
+export interface ApiError {
+  timestamp: string
+  status: number
+  error: string
+  message: string
 }
+
+/** One page of a list. Pages count from 0. */
+export interface PageResponse<T> {
+  items: T[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+}
+
+// ---- inventory and orders -------------------------------------------------------------------------------------
 
 export interface InventoryResponse {
   itemId: string
@@ -15,13 +33,7 @@ export interface InventoryResponse {
   version: number
 }
 
-/** POST /api/orders, with an Idempotency-Key header */
-export interface CreateOrderRequest {
-  itemId: string
-  quantityRequested: number
-}
-
-/** Body of both 201 (allocated) and 409 (not enough stock) */
+/** Body of POST /api/checkout (201, 202, 402, 409, 502) */
 export interface OrderResponse {
   orderId: string
   status: string
@@ -29,10 +41,82 @@ export interface OrderResponse {
   reason: string | null
 }
 
-/** Body of 400, 404, 422, 500, 503 (GlobalExceptionHandler) */
-export interface ApiError {
+/** What the audit log keeps of an order at one moment. */
+export interface OrderState {
+  status: string
+  quantity: number
+  paymentId?: string
+  reason?: string
+}
+
+/** GET /api/orders/{id}/history, oldest first. Status changes have an action like "RESERVED->PAID". */
+export interface HistoryEntry {
+  action: string
+  beforeState: OrderState | null
+  afterState: OrderState | null
   timestamp: string
-  status: number
-  error: string
-  message: string
+}
+
+// ---- demo (only when the backend runs with demo.enabled=true) -------------------------------------------------
+
+export interface ConcurrencyRunRequest {
+  stock: number
+  orders: number
+  quantity: number
+  lockingMode: LockingMode
+}
+
+export interface ConcurrencyRunResponse {
+  itemId: string
+  allocated: number
+  rejected: number
+  contention: number
+  errors: number
+  /** Units allocated beyond the starting stock. A correct engine always reports 0. */
+  oversell: number
+  durationMs: number
+}
+
+export interface DemoResetResponse {
+  warehouses: number
+  batches: number
+}
+
+// ---- warehouses and fulfilment --------------------------------------------------------------------------------
+
+export interface WarehouseResponse {
+  id: string
+  name: string
+  lat: number
+  lon: number
+}
+
+export interface BatchResponse {
+  id: string
+  sku: string
+  warehouseId: string
+  qtyAvailable: number
+  qtyReserved: number
+  expiryDate: string | null
+  version: number
+}
+
+export interface FulfilmentLine {
+  batchId: string
+  warehouseId: string
+  quantity: number
+}
+
+export interface FulfilmentResponse {
+  id: string
+  sku: string
+  quantity: number
+  deliveryLat: number
+  deliveryLon: number
+  customerTier: CustomerTier
+  strategy: StrategyType
+  status: 'ALLOCATED' | 'FAILED'
+  failureReason: string | null
+  createdAt: string
+  lines: FulfilmentLine[]
 }

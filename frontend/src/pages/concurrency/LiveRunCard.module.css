@@ -40,3 +40,9 @@
   .counter { padding-left: 16px; }
   .counter:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
+
+.note { margin-top: 14px; color: var(--muted); font-size: 12.5px; }
+
+/* the result arrives all at once, so while it is awaited the bar says "unknown" instead of pretending to move */
+.waiting .fill { background: repeating-linear-gradient(45deg, #095cf3 0 10px, #4f8df7 10px 20px); animation: slide 1s linear infinite; background-size: 28px 28px; }
+@keyframes slide { to { background-position: 28px 0; } }

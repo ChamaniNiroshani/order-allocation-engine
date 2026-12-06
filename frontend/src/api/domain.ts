@@ -11,10 +11,22 @@ export interface RunConfig {
   strategy: LockingMode
 }
 
-/** What one order request ended as: 201, 409, 503, or any other failure. */
-export type Outcome = 'allocated' | 'rejected' | 'contention' | 'error'
+/** How the orders of a run ended: 201 allocated, 409 rejected, 503 gave up under contention, anything else an error. */
+export interface Tally {
+  allocated: number
+  rejected: number
+  contention: number
+  error: number
+}
 
-export type Tally = Record<Outcome, number>
+/** What a finished run reports. remaining is what the item really has left, read after the run. */
+export interface RunResult {
+  itemId: string
+  counts: Tally
+  remaining: number
+  oversell: number
+  durationMs: number
+}
 
 export interface RunSummary extends Tally {
   id: string
@@ -23,19 +35,9 @@ export interface RunSummary extends Tally {
   durationMs: number
 }
 
-/** The run on screen: the orders in the order the responses arrive. */
-export interface LiveRun {
-  itemId: string
-  config: RunConfig
-  outcomes: Outcome[]
-  durationMs: number
-}
-
 // ---- Checkout saga --------------------------------------------------------------------------------------------
 
 export type PaymentOutcome = 'approve' | 'decline' | 'timeout'
-
-export type SagaStatus = 'PENDING' | 'RESERVED' | 'PAID' | 'CONFIRMED' | 'CANCELLED' | 'FAILED'
 
 export const OUTCOMES: readonly { value: PaymentOutcome; label: string }[] = [
   { value: 'approve', label: 'Approve' },
@@ -43,29 +45,36 @@ export const OUTCOMES: readonly { value: PaymentOutcome; label: string }[] = [
   { value: 'timeout', label: 'Time out' },
 ]
 
-export interface StockItem {
-  code: string
-  name: string
+/** The saga states an order passes through (OrderStatus.java). */
+export type SagaStatus = 'PENDING' | 'RESERVED' | 'PAID' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | 'FAILED'
+
+export interface StockLevel {
   available: number
+  reserved: number
 }
 
+export interface StockItem extends StockLevel {
+  itemId: string
+}
+
+/** One row of the order's audit trail that changed its status. */
 export interface Transition {
   time: string
   from: SagaStatus
   to: SagaStatus
   note: string
-  /** How long after the previous row it appears on screen (slowed down so it can be watched). */
-  delayMs: number
 }
 
 export interface Checkout {
   orderId: string
   idempotencyKey: string
-  itemCode: string
+  itemId: string
   quantity: number
+  /** What the console asked the payment to do. */
   outcome: PaymentOutcome
-  stockBefore: number
-  httpStatus: 201 | 402 | 409 | 502
+  stockBefore: StockLevel
+  stockAfter: StockLevel
+  httpStatus: number
   message: string
   transitions: Transition[]
 }
@@ -74,46 +83,62 @@ export function unitsText(quantity: number): string {
   return `${quantity} ${quantity === 1 ? 'unit' : 'units'}`
 }
 
+/** An id is long: the first 8 characters tell two apart on screen. */
+export function shortId(id: string): string {
+  return id.slice(0, 8)
+}
+
+/** Batch ids of the demo seed share their first digits, so a batch is told apart by its last ones. */
+export function batchLabel(id: string): string {
+  return id.slice(-6)
+}
+
 export function finalStatus(checkout: Checkout): SagaStatus {
-  return checkout.transitions[checkout.transitions.length - 1].to
+  return checkout.transitions.length > 0 ? checkout.transitions[checkout.transitions.length - 1].to : 'PENDING'
 }
 
 // ---- Warehouses -----------------------------------------------------------------------------------------------
 
-export type Strategy = 'NEAREST' | 'FEFO' | 'SPLIT'
-export type Tier = 'PRIORITY' | 'STANDARD'
-export type Sku = 'RICE-5KG' | 'MILK-1L'
-
-export const SKUS: Sku[] = ['RICE-5KG', 'MILK-1L']
-export const DEFAULT_DELIVERY: Point = { lat: 7.2, lon: 81.7 }
-/** allocation.strategy.tier-defaults in application.properties */
-export const TIER_DEFAULT: Record<Tier, Strategy> = { PRIORITY: 'NEAREST', STANDARD: 'FEFO' }
+export type { CustomerTier as Tier, StrategyType as Strategy } from './types'
 
 export interface Point {
   lat: number
   lon: number
 }
 
+/** Between Colombo and Kandy, nearer to Colombo: the scenario the dev seed is written for (db/seed). */
+export const DEFAULT_DELIVERY: Point = { lat: 7.05, lon: 80.2 }
+
 export interface Warehouse extends Point {
-  name: 'Colombo' | 'Kandy' | 'Galle'
+  id: string
+  name: string
 }
 
 export interface Batch {
-  code: string
-  sku: Sku
-  warehouse: Warehouse['name']
-  expiry: string // yyyy-mm-dd
+  id: string
+  sku: string
+  warehouseId: string
+  /** yyyy-mm-dd, or null for stock that never expires */
+  expiry: string | null
   available: number
 }
 
-export interface Line {
-  batch: Batch
+export interface PlanLine {
+  warehouseName: string
+  batchId: string
+  expiry: string | null
   quantity: number
 }
 
+/** What one strategy did with the order, as the backend answered it. */
 export interface Plan {
-  strategy: Strategy
-  lines: Line[] // empty when rejected
-  distanceKm: number // sum over the warehouses that ship
+  strategy: import('./types').StrategyType
+  allocated: boolean
+  /** Empty when rejected: a rejected order takes nothing. */
+  lines: PlanLine[]
+  /** Summed over the warehouses that ship. Shown for orientation: the backend does not return a distance. */
+  distanceKm: number
   explanation: string
+  /** True for the strategy the customer tier picks when a request names none (the backend says which). */
+  isTierDefault: boolean
 }

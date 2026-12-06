@@ -20,8 +20,8 @@ export const FACTS = [
   },
   {
     key: 'tests',
-    // surefire reports of the last full run (2026-11-27): 531 tests, 0 failures
-    value: '531',
+    // `mvnw verify` on feat/frontend-integration: 578 tests, 0 failures (530 on main before the demo features)
+    value: '578',
     unit: 'tests',
     tone: 'plain',
     detail: 'Run against a real PostgreSQL on every pull request.',

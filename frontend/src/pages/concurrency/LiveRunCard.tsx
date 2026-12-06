@@ -1,8 +1,7 @@
 import { Card } from '../../components/Card'
-import type { LiveRun } from '../../api/domain'
-import { tally } from '../../mocks/concurrency'
+import type { RunConfig, RunResult, Tally } from '../../api/domain'
 import { seconds } from './strategies'
-import type { Phase } from './useMockRun'
+import type { Phase } from './useConcurrencyRun'
 import styles from './LiveRunCard.module.css'
 
 const COUNTERS = [
@@ -13,20 +12,29 @@ const COUNTERS = [
 ] as const
 
 const HEADINGS: Record<Phase, string> = { idle: 'Ready', running: 'Running…', finished: 'Finished' }
+const NO_COUNTS: Tally = { allocated: 0, rejected: 0, contention: 0, error: 0 }
 
 interface Props {
-  run: LiveRun | null
   phase: Phase
-  responses: number
+  config: RunConfig | null
+  result: RunResult | null
   elapsedMs: number
 }
 
-export function LiveRunCard({ run, phase, responses, elapsedMs }: Props) {
-  const counts = tally(run ? run.outcomes.slice(0, responses) : [])
-  const starting = run?.config.startingStock ?? 0
-  // never below zero on screen; an oversell is reported by the verdict card
-  const remaining = run ? Math.max(0, starting - counts.allocated * run.config.quantity) : 0
-  const percent = starting > 0 ? (remaining / starting) * 100 : 0
+function progressText(phase: Phase, config: RunConfig | null, result: RunResult | null, elapsedMs: number): string {
+  if (phase === 'running' && config) return `Firing ${config.orders} orders from the server · ${seconds(elapsedMs)}`
+  if (phase === 'finished' && config && result) {
+    const answered = Object.values(result.counts).reduce((sum, count) => sum + count, 0)
+    return `${answered} / ${config.orders} responses · ${seconds(result.durationMs)}`
+  }
+  return 'No run yet'
+}
+
+export function LiveRunCard({ phase, config, result, elapsedMs }: Props) {
+  const counts = result?.counts ?? NO_COUNTS
+  const starting = config?.startingStock ?? 0
+  const remaining = result?.remaining ?? starting
+  const percent = starting > 0 && result ? (remaining / starting) * 100 : phase === 'running' ? 100 : 0
 
   return (
     <Card label="Live run" className={styles.card}>
@@ -34,12 +42,10 @@ export function LiveRunCard({ run, phase, responses, elapsedMs }: Props) {
         <div className={styles.header}>
           {phase === 'running' && <span className={styles.spinner} aria-hidden="true" />}
           <h2>{HEADINGS[phase]}</h2>
-          <span className={styles.progress}>
-            {run ? `${responses} / ${run.config.orders} responses · ${seconds(elapsedMs)}` : 'No run yet'}
-          </span>
+          <span className={styles.progress}>{progressText(phase, config, result, elapsedMs)}</span>
         </div>
         <div
-          className={styles.track}
+          className={`${styles.track} ${phase === 'running' ? styles.waiting : ''}`}
           role="meter"
           aria-label="Remaining stock"
           aria-valuemin={0}
@@ -49,7 +55,7 @@ export function LiveRunCard({ run, phase, responses, elapsedMs }: Props) {
           <div className={styles.fill} style={{ width: `${percent}%` }} />
         </div>
         <span className={styles.value} title="Remaining stock">
-          {run ? `${remaining} / ${starting}` : '– / –'}
+          {result ? `${remaining} / ${starting}` : config ? `… / ${starting}` : '– / –'}
         </span>
       </div>
 
@@ -61,6 +67,11 @@ export function LiveRunCard({ run, phase, responses, elapsedMs }: Props) {
           </div>
         ))}
       </div>
+
+      <p className={styles.note}>
+        The server sends these orders, not your browser: a browser opens only about 6 connections at a time, so it could not
+        send them at once.
+      </p>
     </Card>
   )
 }
