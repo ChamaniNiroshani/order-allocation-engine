@@ -41,6 +41,36 @@ jobs:
           name: surefire-reports
           path: target/surefire-reports
 
+  # The demo console (frontend/): type-check and build it, and lint it. Independent of the Java build, so it runs in parallel.
+  frontend:
+    name: Frontend lint & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # tsc -b first (the types), then Vite writes dist/
+      - name: Build
+        run: npm run build
+
   # Builds the production image (no push) so a broken Dockerfile fails the PR, not the first deploy.
   # Runs only after the tests pass.
   docker-build:
@@ -63,6 +93,13 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # The console's image (nginx serving the build), so a broken frontend/Dockerfile or nginx.conf fails the PR too.
+      - name: Build frontend image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: false
 
   # Publishes the image to GitHub Container Registry. Only on a push to main (i.e. after a PR is merged),
   # and only when both the tests and the Docker build passed. Needs no secret beyond the built-in GITHUB_TOKEN.
