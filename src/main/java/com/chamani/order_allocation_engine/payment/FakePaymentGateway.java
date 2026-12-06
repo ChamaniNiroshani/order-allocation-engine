@@ -1,10 +1,14 @@
 package com.chamani.order_allocation_engine.payment;
 
+import com.chamani.order_allocation_engine.demo.DemoContext;
+import com.chamani.order_allocation_engine.demo.DemoPayment;
+import com.chamani.order_allocation_engine.demo.DemoProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,17 +44,24 @@ public class FakePaymentGateway implements PaymentGateway {
 
     private final FakePaymentProperties props;
     private final Random random;
+    /** Only when true is a per-request X-Demo-Payment honoured. It is set from demo.enabled, never from a request. */
+    private final boolean demoEnabled;
     private final Map<String, Entry> entries = new ConcurrentHashMap<>();
 
     @Autowired
-    public FakePaymentGateway(FakePaymentProperties props) {
-        this(props, new Random());
+    public FakePaymentGateway(FakePaymentProperties props, DemoProperties demo) {
+        this(props, new Random(), demo.enabled());
     }
 
-    /** A seeded Random makes the declines and timeouts deterministic in tests. */
+    /** A seeded Random makes the declines and timeouts deterministic in tests. Demo overrides are off. */
     public FakePaymentGateway(FakePaymentProperties props, Random random) {
+        this(props, random, false);
+    }
+
+    public FakePaymentGateway(FakePaymentProperties props, Random random, boolean demoEnabled) {
         this.props = props;
         this.random = random;
+        this.demoEnabled = demoEnabled;
     }
 
     @Override
@@ -90,6 +101,16 @@ public class FakePaymentGateway implements PaymentGateway {
     }
 
     private Entry decide() {
+        // The demo console can force this one charge's outcome. Like every outcome it is remembered per key, so a retry of
+        // the same key gets the same answer and never charges twice.
+        Optional<DemoPayment> forced = demoEnabled ? DemoContext.payment() : Optional.empty();
+        if (forced.isPresent()) {
+            return switch (forced.get()) {
+                case APPROVE -> new Entry(Outcome.APPROVED, "pay-" + UUID.randomUUID());
+                case DECLINE -> new Entry(Outcome.DECLINED, null);
+                case TIMEOUT -> new Entry(Outcome.TIMEOUT_AFTER_CHARGE, "pay-" + UUID.randomUUID());
+            };
+        }
         if (random.nextDouble() < props.timeoutRate()) {
             return new Entry(Outcome.TIMEOUT_AFTER_CHARGE, "pay-" + UUID.randomUUID());
         }
