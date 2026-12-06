@@ -1,5 +1,6 @@
 package com.chamani.order_allocation_engine.fulfilment;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,5 +46,20 @@ public class WarehouseCatalogService {
                 .orElseThrow(() -> new IllegalArgumentException("Fulfilment order not found: " + id));
         List<FulfilmentLine> orderLines = lines.findByFulfilmentOrderIdOrderById(id);
         return FulfilmentDtos.FulfilmentResponse.from(order, orderLines);
+    }
+
+    /** Every warehouse, by name. */
+    @Transactional(readOnly = true)
+    public List<Warehouse> listWarehouses() {
+        return warehouses.findAll(Sort.by("name", "id"));
+    }
+
+    /**
+     * Batches, earliest expiry first (stock that never expires last), so the list reads in the order FEFO would use it.
+     * A null or blank SKU means every SKU.
+     */
+    @Transactional(readOnly = true)
+    public List<InventoryBatch> listBatches(String sku) {
+        return sku == null || sku.isBlank() ? batches.findAllEarliestExpiryFirst() : batches.findBySkuEarliestExpiryFirst(sku.trim());
     }
 }

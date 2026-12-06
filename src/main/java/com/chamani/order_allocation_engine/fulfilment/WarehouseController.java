@@ -10,12 +10,13 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** POST /api/warehouses: set-up endpoint for the multi-warehouse flow (docs/adr/0004). */
+/** POST and GET /api/warehouses: set-up and read endpoints for the multi-warehouse flow (docs/adr/0004). */
 @Tag(name = OpenApiConfig.TAG_FULFILMENT)
 @RestController
 @RequestMapping("/api/warehouses")
@@ -25,6 +26,14 @@ public class WarehouseController {
 
     public WarehouseController(WarehouseCatalogService catalog) {
         this.catalog = catalog;
+    }
+
+    @Operation(summary = "List the warehouses, by name")
+    @ApiResponse(responseCode = "200", description = "Every warehouse")
+    @ApiResponse(responseCode = "503", ref = OpenApiConfig.UNAVAILABLE)
+    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    public java.util.List<FulfilmentDtos.WarehouseResponse> list() {
+        return catalog.listWarehouses().stream().map(FulfilmentDtos.WarehouseResponse::from).toList();
     }
 
     @Operation(summary = "Create a warehouse")

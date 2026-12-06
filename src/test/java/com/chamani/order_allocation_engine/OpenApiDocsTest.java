@@ -50,7 +50,10 @@ class OpenApiDocsTest {
                 Map.entry("post /api/warehouses", "fulfilment [201, 400, 415, 503]"),
                 Map.entry("post /api/batches", "fulfilment [201, 400, 404, 415, 503]"),
                 Map.entry("post /api/inventory", "inventory [201, 400, 415, 503]"),
-                Map.entry("get /api/inventory/{id}", "inventory [200, 400, 404, 503]")));
+                Map.entry("get /api/inventory/{id}", "inventory [200, 400, 404, 503]"),
+                Map.entry("get /api/inventory", "inventory [200, 400, 503]"),
+                Map.entry("get /api/warehouses", "fulfilment [200, 503]"),
+                Map.entry("get /api/batches", "fulfilment [200, 503]")));
 
         Map<String, String> actual = new TreeMap<>();
         apiDocs().get("paths").fields().forEachRemaining(path -> path.getValue().fields().forEachRemaining(operation -> {

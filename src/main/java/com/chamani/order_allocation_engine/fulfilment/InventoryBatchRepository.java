@@ -19,4 +19,12 @@ public interface InventoryBatchRepository extends JpaRepository<InventoryBatch, 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from InventoryBatch b where b.sku = :sku order by b.id")
     List<InventoryBatch> lockBySkuOrderById(@Param("sku") String sku);
+
+    /** Every batch, earliest expiry first and stock that never expires last. For reading only: not locked. */
+    @Query("select b from InventoryBatch b order by b.expiryDate asc nulls last, b.sku, b.id")
+    List<InventoryBatch> findAllEarliestExpiryFirst();
+
+    /** The batches of one SKU, earliest expiry first and stock that never expires last. For reading only: not locked. */
+    @Query("select b from InventoryBatch b where b.sku = :sku order by b.expiryDate asc nulls last, b.id")
+    List<InventoryBatch> findBySkuEarliestExpiryFirst(@Param("sku") String sku);
 }

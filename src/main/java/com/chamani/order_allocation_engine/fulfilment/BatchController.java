@@ -10,12 +10,14 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** POST /api/batches: set-up endpoint for the multi-warehouse flow (docs/adr/0004). */
+/** POST and GET /api/batches: set-up and read endpoints for the multi-warehouse flow (docs/adr/0004). */
 @Tag(name = OpenApiConfig.TAG_FULFILMENT)
 @RestController
 @RequestMapping("/api/batches")
@@ -25,6 +27,14 @@ public class BatchController {
 
     public BatchController(WarehouseCatalogService catalog) {
         this.catalog = catalog;
+    }
+
+    @Operation(summary = "List stock batches, earliest expiry first, optionally for one SKU")
+    @ApiResponse(responseCode = "200", description = "The batches. An unknown SKU gives an empty list")
+    @ApiResponse(responseCode = "503", ref = OpenApiConfig.UNAVAILABLE)
+    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    public java.util.List<FulfilmentDtos.BatchResponse> list(@RequestParam(required = false) String sku) {
+        return catalog.listBatches(sku).stream().map(FulfilmentDtos.BatchResponse::from).toList();
     }
 
     @Operation(summary = "Create a stock batch in a warehouse")

@@ -9,7 +9,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import com.chamani.order_allocation_engine.dto.CreateInventoryRequest;
 import com.chamani.order_allocation_engine.dto.InventoryResponse;
 import com.chamani.order_allocation_engine.service.InventoryService;
+import com.chamani.order_allocation_engine.dto.PageResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -43,6 +47,18 @@ public class InventoryController {
     public ResponseEntity<InventoryResponse> create(@Valid @RequestBody CreateInventoryRequest request) {
         InventoryResponse body = InventoryResponse.from(inventoryService.create(request.getQuantityAvailable()));
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
+    @Operation(summary = "List stock items, newest first (paged)")
+    @ApiResponse(responseCode = "200", description = "One page of items")
+    @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
+    @ApiResponse(responseCode = "503", ref = OpenApiConfig.UNAVAILABLE)
+    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    public PageResponse<InventoryResponse> list(
+            @RequestParam(defaultValue = "0") @Min(value = 0, message = "page must not be negative") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "size must be at least 1")
+            @Max(value = 100, message = "size must be at most 100") int size) {
+        return PageResponse.of(inventoryService.list(page, size), InventoryResponse::from);
     }
 
     @Operation(summary = "Get a stock item")
