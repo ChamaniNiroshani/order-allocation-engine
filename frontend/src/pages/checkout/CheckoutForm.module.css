@@ -44,3 +44,5 @@
 .newItem:disabled { color: var(--muted); cursor: not-allowed; }
 .muted { color: var(--muted); font-size: 12px; }
 .itemName { font-size: 11.5px; }
+.soldOut { background: #eef0f4; color: var(--muted); }
+.soldOutOption { color: #8a90a0; }

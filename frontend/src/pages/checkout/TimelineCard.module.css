@@ -30,11 +30,9 @@
 
 .timeline { margin-top: 4px; }
 .group { margin: 0; padding: 0; list-style: none; }
-.group + .group { margin-top: 3px; padding-top: 4px; position: relative; }
-.group + .group::before { content: ''; position: absolute; top: 0; left: 41px; right: 7px; height: 1px; background: var(--border); }
-.row { position: relative; display: grid; grid-template-columns: 18px 88px minmax(0, 1fr); gap: 0 14px; height: 48px; padding: 2px 0 0 5px; }
+.row { position: relative; display: grid; grid-template-columns: 18px 88px minmax(0, 1fr); gap: 0 14px; min-height: 48px; padding: 2px 0 4px 5px; }
 /* the vertical line between the icons of one order */
-.row:not(:last-child)::before { content: ''; position: absolute; left: 13.5px; top: 24px; bottom: 2px; width: 1.5px; background: #cfe3d6; }
+.row:not(:last-child)::before { content: ''; position: absolute; left: 13.5px; top: 24px; bottom: -2px; width: 1.5px; background: #cfe3d6; }
 .mark { display: flex; height: 18px; margin-top: 1px; }
 .green { color: #098f1e; }
 .amber { color: #fda70c; }
@@ -51,7 +49,6 @@
   .status { position: static; width: 100%; margin-bottom: 14px; }
   .row { grid-template-columns: 18px minmax(0, 1fr); height: auto; padding-bottom: 8px; }
   .row > div { grid-column: 2; }
-  .group + .group::before { left: 0; right: 0; }
 }
 
 .empty { margin: 12px 0 0; color: var(--muted); }

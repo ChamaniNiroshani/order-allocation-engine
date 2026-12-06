@@ -31,8 +31,10 @@ export function CheckoutForm(props: Props) {
   const [creating, setCreating] = useState(false)
   const locked = disabled || running || retrying || creating
 
-  // the chosen item, or the first one until something is chosen (or the chosen one is gone)
-  const item = items.find((i) => i.itemId === chosenId) ?? items[0]
+  // Newest first, as the backend lists them, but sold-out items go to the bottom (still selectable). Array.sort is stable.
+  const sorted = [...items].sort((a, b) => Number(a.available === 0) - Number(b.available === 0))
+  // the chosen item, or the newest one with stock until something is chosen (or the chosen one is gone)
+  const item = sorted.find((i) => i.itemId === chosenId) ?? sorted[0]
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
@@ -72,12 +74,12 @@ export function CheckoutForm(props: Props) {
           {/* the real <select> lies invisibly on top, so the box can show a stock pill */}
           <div className={styles.select}>
             <span className={`${styles.itemName} mono`}>{item ? item.itemId : itemsLoaded ? 'No items yet' : 'Loading items…'}</span>
-            {item && <span className={styles.stock}>Stock: {item.available}</span>}
+            {item && <span className={`${styles.stock} ${item.available === 0 ? styles.soldOut : ''}`}>Stock: {item.available}</span>}
             <ChevronDownIcon size={16} />
             <select id="item" value={item?.itemId ?? ''} disabled={locked || items.length === 0} onChange={(e) => setChosenId(e.target.value)}>
-              {items.map((option) => (
-                <option key={option.itemId} value={option.itemId}>
-                  {shortId(option.itemId)} (stock: {option.available})
+              {sorted.map((option) => (
+                <option key={option.itemId} value={option.itemId} className={option.available === 0 ? styles.soldOutOption : undefined}>
+                  {shortId(option.itemId)} ({option.available === 0 ? 'sold out' : `stock: ${option.available}`})
                 </option>
               ))}
             </select>

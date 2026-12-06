@@ -1,12 +1,14 @@
 .card { overflow: hidden; }
 .title { padding: 12px 13px 11px; font-size: 16px; }
 .scroll { overflow-x: auto; }
-.table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; white-space: nowrap; font-size: 12.5px; }
+.table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; }
+.table td { overflow-wrap: anywhere; }
 .table th, .table td { padding: 0 4px; border-top: 1px solid var(--border); text-align: left; }
 .table th:first-child, .table td:first-child { padding-left: 13px; }
 .table th { height: 28px; background: #f7f8fc; font-weight: 700; color: #1c2333; }
-.table td { height: 31px; }
-.chip { display: inline-block; padding: 0 8px; border-radius: 5px; line-height: 20px; font-size: 12px; font-weight: 500; }
+.table td { height: 31px; padding-top: 4px; padding-bottom: 4px; }
+.table th { line-height: 1.2; }
+.chip { display: inline-block; white-space: nowrap; padding: 0 8px; border-radius: 5px; line-height: 20px; font-size: 12px; font-weight: 500; }
 .approve, .CONFIRMED { background: #def4e1; color: #256e29; }
 .decline, .CANCELLED { background: #fee7cf; color: #a8420c; }
 .CANCELLED { background: #fddfc1; }
@@ -15,3 +17,13 @@
 
 .table td.empty { color: var(--muted); }
 .EXPIRED { background: #fddfc1; color: #a8420c; }
+
+.pick { cursor: pointer; }
+.pick:hover { background: #f7f8fc; }
+.pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.selected, .selected:hover { background: #eef4ff; }
+
+/* narrow screens: keep the columns readable and scroll the table sideways instead */
+@media (max-width: 800px) {
+  .table { min-width: 640px; white-space: nowrap; }
+}

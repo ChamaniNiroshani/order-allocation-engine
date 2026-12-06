@@ -13,7 +13,14 @@ const COLUMNS = [
   { title: 'Time', width: '13.5%' },
 ]
 
-export function RecentCheckouts({ checkouts }: { checkouts: Checkout[] }) {
+interface Props {
+  checkouts: Checkout[]
+  /** The order whose timeline is shown. */
+  selectedId: string | null
+  onSelect: (orderId: string) => void
+}
+
+export function RecentCheckouts({ checkouts, selectedId, onSelect }: Props) {
   return (
     <Card label="Recent checkouts" className={styles.card}>
       <h2 className={styles.title}>Recent checkouts</h2>
@@ -42,7 +49,20 @@ export function RecentCheckouts({ checkouts }: { checkouts: Checkout[] }) {
             {checkouts.map((checkout) => {
               const status = finalStatus(checkout)
               return (
-                <tr key={checkout.orderId}>
+                <tr
+                  key={checkout.orderId}
+                  className={`${styles.pick} ${checkout.orderId === selectedId ? styles.selected : ''}`}
+                  tabIndex={0}
+                  aria-selected={checkout.orderId === selectedId}
+                  title="Show this order's timeline"
+                  onClick={() => onSelect(checkout.orderId)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      onSelect(checkout.orderId)
+                    }
+                  }}
+                >
                   <td className="mono" title={checkout.orderId}>
                     {shortId(checkout.orderId)}
                   </td>

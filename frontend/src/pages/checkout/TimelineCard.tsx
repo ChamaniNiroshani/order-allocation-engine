@@ -54,8 +54,8 @@ function Rows({ checkout, transitions, finished }: { checkout: Checkout; transit
 }
 
 interface Props {
-  current: Checkout | null
-  earlier: Checkout[]
+  /** The order shown: only its history is listed. */
+  checkout: Checkout | null
   phase: Phase
   status: SagaStatus
   transitions: Transition[]
@@ -63,12 +63,12 @@ interface Props {
   retryStatus: number | null
 }
 
-export function TimelineCard({ current, earlier, phase, status, transitions, retryStatus }: Props) {
+export function TimelineCard({ checkout, phase, status, transitions, retryStatus }: Props) {
   // a retry answered before the saga finished gets 202; afterwards it gets the order's own code
   const inProgressReplay = phase === 'running' && retryStatus === 202
-  const code = phase === 'done' && current ? current.httpStatus : inProgressReplay ? 202 : null
+  const code = phase === 'done' && checkout ? checkout.httpStatus : inProgressReplay ? 202 : null
   const message =
-    phase === 'done' && current ? current.message : inProgressReplay ? 'Accepted, still in progress' : 'Waiting for the response'
+    phase === 'done' && checkout ? checkout.message : inProgressReplay ? 'Accepted, still in progress' : 'Waiting for the response'
 
   return (
     <Card label="Order timeline" className={styles.card}>
@@ -89,13 +89,10 @@ export function TimelineCard({ current, earlier, phase, status, transitions, ret
         </div>
       )}
 
-      {phase === 'idle' && earlier.length === 0 && <p className={styles.empty}>No order yet. Fill in the form and check out.</p>}
+      {phase === 'idle' && checkout === null && <p className={styles.empty}>No order yet. Fill in the form and check out.</p>}
 
       <div className={styles.timeline}>
-        {current && transitions.length > 0 && <Rows checkout={current} transitions={transitions} finished={phase === 'done'} />}
-        {earlier.slice(0, 2).map((checkout) => (
-          <Rows key={checkout.orderId} checkout={checkout} transitions={checkout.transitions} finished />
-        ))}
+        {checkout && transitions.length > 0 && <Rows checkout={checkout} transitions={transitions} finished={phase === 'done'} />}
       </div>
     </Card>
   )
