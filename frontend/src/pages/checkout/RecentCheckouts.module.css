@@ -1,0 +1,14 @@
+.card { overflow: hidden; }
+.title { padding: 12px 13px 11px; font-size: 16px; }
+.scroll { overflow-x: auto; }
+.table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; white-space: nowrap; font-size: 12.5px; }
+.table th, .table td { padding: 0 4px; border-top: 1px solid var(--border); text-align: left; }
+.table th:first-child, .table td:first-child { padding-left: 13px; }
+.table th { height: 28px; background: #f7f8fc; font-weight: 700; color: #1c2333; }
+.table td { height: 31px; }
+.chip { display: inline-block; padding: 0 8px; border-radius: 5px; line-height: 20px; font-size: 12px; font-weight: 500; }
+.approve, .CONFIRMED { background: #def4e1; color: #256e29; }
+.decline, .CANCELLED { background: #fee7cf; color: #a8420c; }
+.CANCELLED { background: #fddfc1; }
+.timeout { background: #fdf2c2; color: #7a6000; }
+.FAILED { background: var(--nostock-bg); color: var(--nostock-fg); }

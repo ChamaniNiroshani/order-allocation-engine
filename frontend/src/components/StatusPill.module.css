@@ -1,0 +1,15 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font: 500 12px/20px var(--mono);
+  white-space: nowrap;
+}
+.success { color: var(--success-fg); background: var(--success-bg); }
+.nostock { color: var(--nostock-fg); background: var(--nostock-bg); }
+.declined { color: var(--declined-fg); background: var(--declined-bg); }
+.reused { color: var(--reused-fg); background: var(--reused-bg); }
+.busy { color: var(--busy-fg); background: var(--busy-bg); }
+.error { color: var(--error-fg); background: var(--error-bg); }

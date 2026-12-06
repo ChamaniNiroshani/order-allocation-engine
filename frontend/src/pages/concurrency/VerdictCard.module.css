@@ -1,0 +1,18 @@
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 90px;
+  padding: 14px 23px;
+  border: 1px solid;
+  border-radius: var(--radius);
+}
+.safe { background: #eff9f2; border-color: #79c39b; }
+.safe .icon { color: #1a8d42; }
+.safe .headline { color: #0d8837; }
+.oversold { background: var(--error-bg); border-color: #f99899; }
+.oversold .icon { color: #ce151a; }
+.oversold .headline { color: #bd0000; }
+.icon { display: flex; }
+.headline { font-size: 28px; line-height: 34px; }
+.detail { font-size: 14.5px; line-height: 22px; word-spacing: 2px; }

@@ -1,0 +1,75 @@
+.shell {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.sidebar {
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  padding: 22px 12px;
+}
+.product {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 6px;
+  margin-bottom: 32px;
+  font-size: 16.5px;
+  line-height: 26px;
+  font-weight: 700;
+}
+.logo { display: flex; color: var(--logo); }
+.nav { display: flex; flex-direction: column; gap: 3px; }
+.link {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  height: 51px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  color: #1c2333;
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.link:hover { background: var(--accent-soft); }
+.link[aria-current='page'] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+.main { position: relative; min-width: 0; }
+.topbar {
+  position: absolute;
+  top: 23px;
+  right: 22px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.health {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  height: 33px;
+  padding: 0 15px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-weight: 500;
+}
+.up { color: #153019; background: var(--success-bg); border-color: #caf1db; }
+.up .dot { background: #108939; }
+.down { color: var(--error-fg); background: var(--error-bg); border-color: #fddad8; }
+.down .dot { background: var(--red); }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.swagger { display: inline-flex; align-items: center; gap: 8px; color: #1659f2; font-size: 15px; font-weight: 500; }
+
+.content { width: 100%; max-width: 1440px; padding: 17px 20px 20px 22px; }
+
+@media (max-width: 768px) {
+  .shell { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .sidebar { border-right: 0; border-bottom: 1px solid var(--border); padding: 12px 8px 8px; }
+  .product { margin-bottom: 8px; }
+  .nav { flex-direction: row; overflow-x: auto; }
+  .link { height: 40px; gap: 6px; padding: 0 8px; font-size: 13px; }
+  .link svg { display: none; }
+  .topbar { position: static; justify-content: flex-end; padding: 12px 16px 0; }
+  .content { padding: 12px 16px 24px; }
+}

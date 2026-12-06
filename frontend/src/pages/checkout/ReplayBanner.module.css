@@ -1,0 +1,13 @@
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 13px;
+  min-height: 37px;
+  padding: 6px 10px;
+  border: 1px solid #cfe6d5;
+  border-radius: var(--radius);
+  background: #f0f9f2;
+}
+.icon { display: flex; color: #098f1e; }
+.key { margin-left: 5px; font-size: 12.5px; overflow-wrap: anywhere; min-width: 0; }
