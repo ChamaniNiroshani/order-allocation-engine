@@ -1,5 +1,5 @@
 import { Mark, PinIcon, RouteIcon, StarIcon, WarningIcon } from '../../components/icons'
-import type { Plan, Strategy } from '../../mocks/warehouses'
+import type { Plan, Strategy } from '../../api/domain'
 import styles from './StrategyCard.module.css'
 
 const DESCRIPTION: Record<Strategy, { allocated: string; rejected: string }> = {

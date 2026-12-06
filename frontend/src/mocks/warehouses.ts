@@ -1,39 +1,7 @@
 // Mock data and a copy of the three allocation rules for the Warehouses page.
 // The rules mirror ../src/main/java/.../fulfilment/strategy: if those change, this must change too.
 // Replace the whole file's logic with real API calls when they are wired.
-
-export type Strategy = 'NEAREST' | 'FEFO' | 'SPLIT'
-export type Tier = 'PRIORITY' | 'STANDARD'
-export type Sku = 'RICE-5KG' | 'MILK-1L'
-
-export interface Point {
-  lat: number
-  lon: number
-}
-
-export interface Warehouse extends Point {
-  name: 'Colombo' | 'Kandy' | 'Galle'
-}
-
-export interface Batch {
-  code: string
-  sku: Sku
-  warehouse: Warehouse['name']
-  expiry: string // yyyy-mm-dd
-  available: number
-}
-
-export interface Line {
-  batch: Batch
-  quantity: number
-}
-
-export interface Plan {
-  strategy: Strategy
-  lines: Line[] // empty when rejected
-  distanceKm: number // sum over the warehouses that ship
-  explanation: string
-}
+import type { Batch, Line, Plan, Point, Sku, Strategy, Warehouse } from '../api/domain'
 
 // same coordinates as db/seed/R__dev_seed_warehouses.sql
 export const WAREHOUSES: Warehouse[] = [
@@ -42,10 +10,6 @@ export const WAREHOUSES: Warehouse[] = [
   { name: 'Galle', lat: 6.0535, lon: 80.221 },
 ]
 
-export const DEFAULT_DELIVERY: Point = { lat: 7.2, lon: 81.7 }
-export const SKUS: Sku[] = ['RICE-5KG', 'MILK-1L']
-/** allocation.strategy.tier-defaults in application.properties */
-export const TIER_DEFAULT: Record<Tier, Strategy> = { PRIORITY: 'NEAREST', STANDARD: 'FEFO' }
 /** allocation.min-shelf-life-days */
 const MIN_SHELF_LIFE_DAYS = 2
 

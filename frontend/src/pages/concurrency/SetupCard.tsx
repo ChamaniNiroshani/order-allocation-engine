@@ -6,7 +6,7 @@ import { Card } from '../../components/Card'
 import { InfoIcon, PlayIcon, ResetIcon } from '../../components/icons'
 import { NumberField } from '../../components/NumberField'
 import { Segmented } from '../../components/Segmented'
-import type { RunConfig } from '../../mocks/concurrency'
+import type { RunConfig } from '../../api/domain'
 import { STRATEGIES } from './strategies'
 import styles from './SetupCard.module.css'
 

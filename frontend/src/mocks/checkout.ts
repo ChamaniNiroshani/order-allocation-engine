@@ -1,55 +1,17 @@
 // All mock data for the Checkout saga page. States, status codes and reasons follow the saga in
 // ../src/main/java/.../saga. Replace with real fetch calls when the API is wired.
+import type { Checkout, PaymentOutcome, SagaStatus, StockItem, Transition } from '../api/domain'
+import { unitsText } from '../api/domain'
+
 // The real API has no item codes or names and uses UUIDs for ids; these are display values for the mock.
 
-export type PaymentOutcome = 'approve' | 'decline' | 'timeout'
-
-export type SagaStatus = 'PENDING' | 'RESERVED' | 'PAID' | 'CONFIRMED' | 'CANCELLED' | 'FAILED'
-
-export const OUTCOMES: readonly { value: PaymentOutcome; label: string }[] = [
-  { value: 'approve', label: 'Approve' },
-  { value: 'decline', label: 'Decline' },
-  { value: 'timeout', label: 'Time out' },
-]
-
-export interface MockItem {
-  code: string
-  name: string
-  available: number
-}
-
-export interface Transition {
-  time: string
-  from: SagaStatus
-  to: SagaStatus
-  note: string
-  /** How long after the previous row it appears on screen (slowed down so it can be watched). */
-  delayMs: number
-}
-
-export interface MockCheckout {
-  orderId: string
-  idempotencyKey: string
-  itemCode: string
-  quantity: number
-  outcome: PaymentOutcome
-  stockBefore: number
-  httpStatus: 201 | 402 | 409 | 502
-  message: string
-  transitions: Transition[]
-}
-
-export const initialItems: MockItem[] = [
+export const initialItems: StockItem[] = [
   { code: 'ITM-1001', name: 'Laptop Sleeve', available: 50 },
   { code: 'ITM-1002', name: 'USB-C Hub', available: 12 },
   { code: 'ITM-1003', name: 'Webcam', available: 3 },
 ]
 
-type Script = Pick<MockCheckout, 'httpStatus' | 'message' | 'transitions'>
-
-export function unitsText(quantity: number): string {
-  return `${quantity} ${quantity === 1 ? 'unit' : 'units'}`
-}
+type Script = Pick<Checkout, 'httpStatus' | 'message' | 'transitions'>
 
 /** times: one "HH:mm:ss.SSS" per transition */
 function script(outcome: PaymentOutcome, quantity: number, enough: boolean, times: string[]): Script {
@@ -100,7 +62,7 @@ function clock(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`
 }
 
-export function createMockCheckout(item: MockItem, quantity: number, outcome: PaymentOutcome, sequence: number): MockCheckout {
+export function createCheckout(item: StockItem, quantity: number, outcome: PaymentOutcome, sequence: number): Checkout {
   const now = new Date()
   const later = outcome === 'timeout' ? [0, 2060, 2060] : [0, 180, 300]
   const times = later.map((ms) => clock(new Date(now.getTime() + ms)))
@@ -125,24 +87,20 @@ function pastCheckout(
   stockBefore: number,
   idempotencyKey: string,
   times: string[],
-): MockCheckout {
+): Checkout {
   const orderId = `ord_20261201_${String(sequence).padStart(3, '0')}`
   return { orderId, idempotencyKey, itemCode, quantity, outcome, stockBefore, ...script(outcome, quantity, true, times) }
 }
 
 /** Newest first: one confirmed, one declined, one timed out. */
-export const initialCheckouts: MockCheckout[] = [
+export const initialCheckouts: Checkout[] = [
   pastCheckout(1, 'ITM-1001', 5, 'approve', 55, 'f47ac10b-58cc-4d9e-9f24-6b3e1c72e9d1', ['10:42:15.320', '10:42:15.480', '10:42:15.620']),
   pastCheckout(2, 'ITM-1002', 2, 'decline', 12, '9b2d6c1e-3f4a-4c8b-a1d7-52e09f6b3c84', ['10:40:22.110', '10:40:22.180']),
   pastCheckout(3, 'ITM-1003', 1, 'timeout', 3, '1c8e5a7f-6d02-4b39-8e45-a9f3d0c7b216', ['10:38:11.050', '10:38:13.110']),
 ]
 
-export function finalStatus(checkout: MockCheckout): SagaStatus {
-  return checkout.transitions[checkout.transitions.length - 1].to
-}
-
 /** Available and reserved stock of the item once an order has reached this status. */
-export function stockAt(checkout: MockCheckout, status: SagaStatus) {
+export function stockAt(checkout: Checkout, status: SagaStatus) {
   const { stockBefore, quantity } = checkout
   if (status === 'RESERVED' || status === 'PAID') return { available: stockBefore - quantity, reserved: quantity }
   if (status === 'CONFIRMED') return { available: stockBefore - quantity, reserved: 0 }

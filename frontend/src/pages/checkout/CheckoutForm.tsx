@@ -5,12 +5,12 @@ import { Card } from '../../components/Card'
 import { CheckIcon, ChevronDownIcon, CopyIcon, PlayIcon, ResetIcon } from '../../components/icons'
 import { NumberField } from '../../components/NumberField'
 import { Segmented } from '../../components/Segmented'
-import { OUTCOMES } from '../../mocks/checkout'
-import type { MockItem, PaymentOutcome } from '../../mocks/checkout'
+import { OUTCOMES } from '../../api/domain'
+import type { PaymentOutcome, StockItem } from '../../api/domain'
 import styles from './CheckoutForm.module.css'
 
 interface Props {
-  items: MockItem[]
+  items: StockItem[]
   running: boolean
   retrying: boolean
   disabled: boolean

@@ -1,18 +1,19 @@
 import { Card } from '../../components/Card'
 import { Mark } from '../../components/icons'
-import { stockAt, unitsText } from '../../mocks/checkout'
-import type { MockCheckout, SagaStatus } from '../../mocks/checkout'
+import { unitsText } from '../../api/domain'
+import type { Checkout, SagaStatus } from '../../api/domain'
+import { stockAt } from '../../mocks/checkout'
 import type { Phase } from './useMockCheckout'
 import styles from './StockStrip.module.css'
 
-function verdict(checkout: MockCheckout, status: SagaStatus): string {
+function verdict(checkout: Checkout, status: SagaStatus): string {
   if (status === 'CONFIRMED') return `${unitsText(checkout.quantity)} sold, nothing left reserved`
   if (status === 'FAILED') return 'Nothing was reserved'
   return 'Compensation released everything'
 }
 
 interface Props {
-  checkout: MockCheckout
+  checkout: Checkout
   phase: Phase
   status: SagaStatus
 }

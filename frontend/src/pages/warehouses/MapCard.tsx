@@ -1,8 +1,8 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { Card } from '../../components/Card'
 import { Mark } from '../../components/icons'
+import type { Point } from '../../api/domain'
 import { WAREHOUSES } from '../../mocks/warehouses'
-import type { Point } from '../../mocks/warehouses'
 import { WAREHOUSE_COLOR } from './colors'
 import styles from './MapCard.module.css'
 

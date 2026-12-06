@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { createMockRun, summarize } from '../../mocks/concurrency'
-import type { MockRun, RunConfig, RunSummary } from '../../mocks/concurrency'
+import type { LiveRun, RunConfig, RunSummary } from '../../api/domain'
+import { createLiveRun, summarize } from '../../mocks/concurrency'
 
 export type Phase = 'idle' | 'running' | 'finished'
 
@@ -9,7 +9,7 @@ export type Phase = 'idle' | 'running' | 'finished'
  * onFinish must keep working if it is the one captured when the run started.
  */
 export function useMockRun(onFinish: (summary: RunSummary) => void, forceOversell: boolean) {
-  const [run, setRun] = useState<MockRun | null>(null)
+  const [run, setRun] = useState<LiveRun | null>(null)
   const [elapsedMs, setElapsedMs] = useState(0)
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export function useMockRun(onFinish: (summary: RunSummary) => void, forceOversel
 
   function start(config: RunConfig) {
     setElapsedMs(0)
-    setRun(createMockRun(config, forceOversell))
+    setRun(createLiveRun(config, forceOversell))
   }
 
   function reset() {
