@@ -615,6 +615,67 @@
           "range": true
         }
       ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Rate limit: rejected and bypassed/s per policy",
+      "description": "rate_limit_requests_total without 'allowed'. 'rejected' got a 429; 'bypassed' was let through because Redis did not answer (the limiter fails open).",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (policy, outcome) (rate(rate_limit_requests_total{application=\"order-allocation-engine\",outcome!=\"allowed\"}[1m]))",
+          "legendFormat": "{{policy}} {{outcome}}",
+          "refId": "A",
+          "editorMode": "code",
+          "range": true
+        }
+      ]
     }
   ]
 }

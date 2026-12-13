@@ -68,6 +68,9 @@ services:
       PAYMENT_TIMEOUT:
       CHECKOUT_RESERVATION_TTL:
       CHECKOUT_EXPIRY_INTERVAL:
+      RATE_LIMIT_ENABLED:          # "false" for load tests: k6 sends everything from one address
+      RATE_LIMIT_DEMO_REQUESTS:
+      RATE_LIMIT_API_REQUESTS:
     ports:
       # Host port 8081, NOT 8080: Prometheus scrapes host.docker.internal:8080 for the IDE run, and if this container
       # were also published on 8080 that target would reach the same app and every metric would be counted twice.

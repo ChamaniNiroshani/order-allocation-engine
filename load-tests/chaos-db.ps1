@@ -31,6 +31,7 @@ $csv = Join-Path $dir 'requests.csv'
 $stopFile = Join-Path $dir 'stop-probes'
 
 Write-Host "== Preflight: stack up and ready"
+$env:RATE_LIMIT_ENABLED = 'false'          # k6 sends everything from one address (docs/adr/0012)
 docker compose --profile app up -d 2>&1 | Out-Null
 if (-not (Wait-Healthy 'oae-app' 600)) { throw 'oae-app is not healthy' }
 if (-not (Wait-Healthy 'oae-postgres' 60)) { throw 'oae-postgres is not healthy' }

@@ -36,6 +36,7 @@ Write-Host "== Starting the stack; the app is (re)created when its overrides dif
 $env:PAYMENT_FAKE_LATENCY_MS = '5000'
 $env:CHECKOUT_RESERVATION_TTL = '30s'
 $env:CHECKOUT_EXPIRY_INTERVAL = '5s'
+$env:RATE_LIMIT_ENABLED = 'false'          # k6 sends everything from one address (docs/adr/0012)
 docker compose --profile app up -d 2>&1 | Out-Null
 $ov = docker exec oae-app printenv PAYMENT_FAKE_LATENCY_MS CHECKOUT_RESERVATION_TTL CHECKOUT_EXPIRY_INTERVAL
 Write-Host "   container env: $($ov -join ' / ')"
