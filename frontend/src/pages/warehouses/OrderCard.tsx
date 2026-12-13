@@ -23,12 +23,14 @@ interface Props {
   skus: string[]
   comparing: boolean
   disabled: boolean
+  /** Rate limited: nothing can be sent yet. */
+  waiting: boolean
   onChange: (form: OrderForm) => void
   onCompare: () => void
   onReset: () => void
 }
 
-export function OrderCard({ form, skus, comparing, disabled, onChange, onCompare, onReset }: Props) {
+export function OrderCard({ form, skus, comparing, disabled, waiting, onChange, onCompare, onReset }: Props) {
   const locked = disabled || comparing
 
   function handleSubmit(event: SubmitEvent) {
@@ -75,10 +77,10 @@ export function OrderCard({ form, skus, comparing, disabled, onChange, onCompare
           />
         </div>
         <div className={styles.actions}>
-          <Button type="submit" loading={comparing} disabled={disabled || skus.length === 0} icon={<ScaleIcon size={18} />}>
+          <Button type="submit" loading={comparing} disabled={disabled || waiting || skus.length === 0} icon={<ScaleIcon size={18} />}>
             Compare strategies
           </Button>
-          <Button variant="secondary" disabled={locked} onClick={onReset} icon={<ResetIcon size={18} />}>
+          <Button variant="secondary" disabled={locked || waiting} onClick={onReset} icon={<ResetIcon size={18} />}>
             Reset demo data
           </Button>
         </div>

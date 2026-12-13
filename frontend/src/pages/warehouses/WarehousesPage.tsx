@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useRetryCountdown } from '../../api/useRetryCountdown'
 import { ErrorBanner, NoticeBanner } from '../../components/ErrorBanner'
 import { PageHeader } from '../../components/PageHeader'
 import { UnreachableBanner } from '../../components/UnreachableBanner'
@@ -21,6 +22,7 @@ export function WarehousesPage({ backendUp }: { backendUp: boolean }) {
   const [delivery, setDelivery] = useState<Point>(DEFAULT_DELIVERY)
   const data = useWarehouses()
   const busy = data.busy !== 'idle'
+  const waitSeconds = useRetryCountdown(data.error)
   const names = batchNames(data.batches)
 
   // the SKU in the form, or the first one the backend has when that one does not exist
@@ -55,6 +57,7 @@ export function WarehousesPage({ backendUp }: { backendUp: boolean }) {
             skus={data.skus}
             comparing={busy}
             disabled={!backendUp}
+            waiting={waitSeconds > 0}
             onChange={setForm}
             onCompare={compare}
             onReset={reset}
