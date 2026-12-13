@@ -99,6 +99,11 @@ has had no traffic for more than 15 minutes.
 | JSON logs, trace export off | no tracing backend is set up |
 | Swagger UI on | meant for a demo, so the API can be explored |
 
+**Rate limiting needs Redis** ([ADR-0012](adr/0012-rate-limiting.md)). `render.yaml` provides none, so there the app lets
+every request through and warns once a minute. To limit, set `SPRING_DATA_REDIS_HOST` (and port and password) to a Redis,
+and `RATE_LIMIT_TRUST_FORWARDED_FOR=true` only if the host puts exactly one proxy in front that appends the client's
+address to `X-Forwarded-For`; check that before relying on it.
+
 ## Limits of such a demo
 
 - **No authentication.** If you deploy it, anyone with the URL can create data, which can use up the database's storage or compute

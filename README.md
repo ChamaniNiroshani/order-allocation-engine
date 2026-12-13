@@ -42,6 +42,7 @@ limited machine capacity and material stock ([proposal](docs/PROPOSAL.md)). As s
 | Idempotency | A key is bound to its request and to one endpoint; a unique constraint settles concurrent duplicates |
 | Checkout saga | Reserve, charge with no lock held, confirm or compensate; a job expires stale reservations and requests a refund |
 | Multi-warehouse | `NEAREST`, `FEFO` (first expiry, first out) or `SPLIT`; batch rows are locked in one fixed order so these locks cannot deadlock each other |
+| Rate limiting | Per client IP, token buckets in Redis shared by all instances; 429 with `Retry-After`; fails open if Redis is down ([ADR-0012](docs/adr/0012-rate-limiting.md)) |
 | Operations | Metrics, JSON logs, tracing, SLOs and alerts, Docker image, CI that publishes the image |
 
 API: `POST /api/orders`, `POST /api/checkout`, `POST /api/fulfilments`, documented in Swagger UI.
@@ -197,8 +198,23 @@ docker compose --profile app up -d --build
 | Grafana | http://localhost:3000/d/allocation-engine/allocation-engine |
 | Jaeger | http://localhost:16686 |
 
+**Rate limiting** (environment variables for the app):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RATE_LIMIT_ENABLED` | `true` | `false` switches it off (needed for load tests) |
+| `RATE_LIMIT_DEMO_REQUESTS` / `RATE_LIMIT_DEMO_PERIOD` | `10` / `1m` | limit per IP on `/api/demo/**` |
+| `RATE_LIMIT_API_REQUESTS` / `RATE_LIMIT_API_PERIOD` | `120` / `1m` | limit per IP on every other `/api/**` |
+| `RATE_LIMIT_TRUST_FORWARDED_FOR` | `false` | `true` only behind one load balancer: count by the right-most `X-Forwarded-For` |
+| `RATE_LIMIT_REDIS_TIMEOUT` | `500ms` | longest a request waits for Redis before it is let through |
+| `SPRING_DATA_REDIS_HOST` / `SPRING_DATA_REDIS_PORT` | `localhost` / `6379` | where Redis is |
+
+In the compose stack only `RATE_LIMIT_ENABLED`, `RATE_LIMIT_DEMO_REQUESTS` and `RATE_LIMIT_API_REQUESTS` are passed
+into the app container.
+
 - **Tests** (JDK 21 and Docker): `./mvnw verify`, or `.\mvnw.cmd verify` on Windows.
-- **Put traffic on the dashboards** with k6 in Docker:
+- **Put traffic on the dashboards** with k6 in Docker. Start the stack with the rate limit off first
+  (PowerShell: `$env:RATE_LIMIT_ENABLED="false"; docker compose --profile app up -d`), then:
   `docker run --rm -i -v "${PWD}/load-tests:/scripts" -e BASE_URL=http://host.docker.internal:8081 -e VUS=10 -e DURATION=20s grafana/k6 run /scripts/smoke.js`
 - **More:** [running from the IDE, logs, metrics and configuration](docs/running.md).
 
