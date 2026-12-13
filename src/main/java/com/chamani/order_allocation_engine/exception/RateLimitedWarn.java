@@ -10,19 +10,19 @@ import java.util.concurrent.atomic.LongAdder;
  * request fails the same way; one line per request would bury the log (the chaos run wrote 2,847 stack-trace lines for
  * just 9 failures), while one line per interval with a count says everything.
  */
-final class RateLimitedWarn {
+public final class RateLimitedWarn {
 
     private final long intervalNanos;
     private final AtomicLong nextAllowed;
     private final LongAdder suppressed = new LongAdder();
 
-    RateLimitedWarn(long intervalMillis) {
+    public RateLimitedWarn(long intervalMillis) {
         this.intervalNanos = intervalMillis * 1_000_000L;
         this.nextAllowed = new AtomicLong(System.nanoTime());
     }
 
     /** Logs {@code message} (an SLF4J pattern with {@code args}) unless a line was already logged in this interval. */
-    void warn(Logger log, String message, Object... args) {
+    public void warn(Logger log, String message, Object... args) {
         long now = System.nanoTime();
         long allowedAt = nextAllowed.get();
         if (now - allowedAt >= 0 && nextAllowed.compareAndSet(allowedAt, now + intervalNanos)) {
