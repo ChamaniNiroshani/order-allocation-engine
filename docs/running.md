@@ -25,7 +25,7 @@ docker compose --profile app up -d --build
 ```
 
 Builds the image from the [`Dockerfile`](../Dockerfile) (multi-stage, layered, non-root, JRE 21, class data sharing) and
-starts Postgres, the app, the demo console, Prometheus, Grafana and Jaeger. The app is on **http://localhost:8081** (8080
+starts Postgres, Redis, the app, the demo console, Prometheus, Grafana and Jaeger. The app is on **http://localhost:8081** (8080
 stays free for runs from the IDE) and `/actuator/health/readiness` is its healthcheck. The `app` and `frontend` services
 are in a compose profile so that running the app from the IDE does not start a second copy.
 
@@ -64,6 +64,16 @@ but the exporter logs an ERROR ("Failed to export spans") each time it tries to 
 tests and in `load-tests/run-matrix.ps1`.
 
 The Grafana admin password is `GRAFANA_ADMIN_PASSWORD` (default `admin`, for local use only).
+
+The "Rate limit: rejected and bypassed/s per policy" panel shows requests answered 429 (`rejected`) and requests let
+through because Redis did not answer (`bypassed`), from `rate_limit_requests_total{policy,outcome}`. `bypassed` should
+stay at zero: above it, nothing is being limited.
+
+## Rate limiting
+
+`/api/**` is limited per client IP, `/api/demo/**` more strictly; settings are in the [README](../README.md#run-it-locally)
+and the reasons in [ADR-0012](adr/0012-rate-limiting.md). The buckets are in Redis: `docker compose up -d` starts it on
+`127.0.0.1:6379`, and without it the app runs unlimited. To empty all buckets: `docker exec oae-redis redis-cli flushall`.
 
 ## Try the fulfilment strategies
 

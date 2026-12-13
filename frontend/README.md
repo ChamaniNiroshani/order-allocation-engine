@@ -18,8 +18,8 @@ The three strategies are decided by the backend. The page only shows what it ans
 Start the backend with the **demo profile** (it switches on the demo endpoints and loads the demo warehouses), then the console:
 
 ```powershell
-# terminal 1, repository root: PostgreSQL and the backend
-docker compose up -d postgres
+# terminal 1, repository root: PostgreSQL, Redis (rate limiting) and the backend
+docker compose up -d postgres redis
 $env:SPRING_PROFILES_ACTIVE = "demo"; $env:SPRING_DOCKER_COMPOSE_ENABLED = "false"
 .\mvnw.cmd spring-boot:run
 
@@ -42,8 +42,9 @@ The backend still works, but the demo pieces say so instead of failing quietly: 
 
 ## Mock mode
 
-`VITE_USE_MOCKS=true npm run dev` fakes only two things, to design the red **Oversell** verdict that a correct backend never
-produces: the concurrency run (it over-allocates by 3) and the health badge (`/?mock=down`). "Mock data" shows in the top bar
+`VITE_USE_MOCKS=true npm run dev` fakes only what is hard to produce for real: the concurrency run (it over-allocates by 3,
+for the red **Oversell** verdict a correct backend never produces), the health badge (`/?mock=down`) and the rate limit
+(`/?mock=429`: every POST is answered 429, to see the countdown and the disabled buttons). "Mock data" shows in the top bar
 while it is on. Everything else still calls the backend.
 
 ## Things to know

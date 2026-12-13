@@ -13,7 +13,8 @@ Custom counters: `orders_allocated` (201), `orders_rejected` (409), `orders_cont
 
 ## Run one script (PowerShell, k6 in Docker)
 
-1. Start the app (`.\mvnw.cmd spring-boot:run`, Docker Desktop running).
+1. Start the app with the rate limit off (Docker Desktop running): k6 sends everything from one address, so it would
+   mostly measure 429s. `$env:RATE_LIMIT_ENABLED="false"; .\mvnw.cmd spring-boot:run`
 2. From the repo root:
 
 ```powershell
@@ -55,6 +56,6 @@ It has no pass/fail thresholds and is not a benchmark: it puts traffic on `/actu
 Start the app with some payment failures to see declines (402), timeouts (502) and compensations:
 
 ```powershell
-java -jar target\order-allocation-engine-0.0.1-SNAPSHOT.jar --payment.fake.failure-rate=0.2 --payment.fake.timeout-rate=0.05
+java -jar target\order-allocation-engine-0.0.1-SNAPSHOT.jar --rate-limit.enabled=false --payment.fake.failure-rate=0.2 --payment.fake.timeout-rate=0.05
 docker run --rm -i -v "${PWD}/load-tests:/scripts" -e VUS=10 -e DURATION=20s grafana/k6 run --quiet /scripts/smoke.js
 ```
