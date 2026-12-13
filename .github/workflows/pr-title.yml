@@ -1,9 +1,9 @@
 name: PR title
 
 # Checks the PR title follows: <type>(<scope>): <summary>
-# Safe with pull_request_target because this job never checks out PR code.
+# Uses pull_request: GitHub restricts pull_request_target on public repositories by default.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
