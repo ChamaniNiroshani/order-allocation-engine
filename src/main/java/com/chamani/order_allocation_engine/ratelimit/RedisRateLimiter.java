@@ -15,6 +15,8 @@ import io.lettuce.core.codec.RedisCodec;
 import io.lettuce.core.codec.StringCodec;
 import io.lettuce.core.resource.ClientResources;
 import io.lettuce.core.resource.Delay;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
@@ -33,6 +35,9 @@ public class RedisRateLimiter implements AutoCloseable {
 
     /** How long an idle bucket stays after it would be full again. A full bucket and a missing one behave the same. */
     private static final Duration KEEP_AFTER_REFILL = Duration.ofSeconds(10);
+
+    static final String WARM_UP_KEY = "rl:warmup";
+    private static final Logger log = LoggerFactory.getLogger(RedisRateLimiter.class);
 
     private final Duration timeout;
     private final RedisURI uri;
@@ -69,6 +74,24 @@ public class RedisRateLimiter implements AutoCloseable {
             throw new RateLimiterUnavailableException(e);
         } catch (ExecutionException | TimeoutException | RuntimeException e) {
             throw new RateLimiterUnavailableException(e);
+        }
+    }
+
+    /**
+     * Connects and runs one command ahead of the first request. In a freshly started JVM that takes longer than the
+     * timeout, so without this the first requests after a start would go through unlimited. Never throws: an unavailable
+     * Redis must not stop the application from starting.
+     */
+    public void warmUp() {
+        var once = new RateLimitProperties.Limit(1, Duration.ofHours(1));
+        // the first try may run out of time while the connection is still being set up; the second finds it ready
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                tryConsume(WARM_UP_KEY, once);
+                return;
+            } catch (RateLimiterUnavailableException e) {
+                log.debug("Rate limiter warm-up attempt {} got no answer", attempt, e);
+            }
         }
     }
 
