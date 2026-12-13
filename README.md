@@ -203,14 +203,15 @@ docker compose --profile app up -d --build
 | Variable | Default | Meaning |
 |---|---|---|
 | `RATE_LIMIT_ENABLED` | `true` | `false` switches it off (needed for load tests) |
-| `RATE_LIMIT_DEMO_REQUESTS` / `RATE_LIMIT_DEMO_PERIOD` | `10` / `1m` | limit per IP on `/api/demo/**` |
+| `RATE_LIMIT_DEMO_HEAVY_REQUESTS` / `RATE_LIMIT_DEMO_HEAVY_PERIOD` | `5` / `1m` | limit per IP on `POST /api/demo/concurrency-runs` |
+| `RATE_LIMIT_DEMO_REQUESTS` / `RATE_LIMIT_DEMO_PERIOD` | `30` / `1m` | limit per IP on every other `/api/demo/**` |
 | `RATE_LIMIT_API_REQUESTS` / `RATE_LIMIT_API_PERIOD` | `120` / `1m` | limit per IP on every other `/api/**` |
 | `RATE_LIMIT_TRUST_FORWARDED_FOR` | `false` | `true` only behind one load balancer: count by the right-most `X-Forwarded-For` |
 | `RATE_LIMIT_REDIS_TIMEOUT` | `500ms` | longest a request waits for Redis before it is let through |
 | `SPRING_DATA_REDIS_HOST` / `SPRING_DATA_REDIS_PORT` | `localhost` / `6379` | where Redis is |
 
-In the compose stack only `RATE_LIMIT_ENABLED`, `RATE_LIMIT_DEMO_REQUESTS` and `RATE_LIMIT_API_REQUESTS` are passed
-into the app container.
+In the compose stack only `RATE_LIMIT_ENABLED` and the three `..._REQUESTS` variables are passed into the app
+container.
 
 - **Tests** (JDK 21 and Docker): `./mvnw verify`, or `.\mvnw.cmd verify` on Windows.
 - **Put traffic on the dashboards** with k6 in Docker. Start the stack with the rate limit off first

@@ -620,7 +620,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "Rate limit: rejected and bypassed/s per policy",
-      "description": "rate_limit_requests_total without 'allowed'. 'rejected' got a 429; 'bypassed' was let through because Redis did not answer (the limiter fails open).",
+      "description": "rate_limit_requests_total without 'allowed'. 'rejected' got a 429; 'bypassed' was let through because Redis did not answer (the limiter fails open). Policies: 'demo-heavy' (concurrency runs), 'demo' (other /api/demo/**), 'api' (all other /api/**).",
       "gridPos": {
         "x": 0,
         "y": 32,
