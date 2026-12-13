@@ -43,6 +43,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final RateLimitProperties properties;
     private final RateLimitMetrics metrics;
     private final ObjectMapper objectMapper;
+    private final ClientIpResolver clientIps;
     /** At most one WARN a minute while Redis is unavailable, with a count of the ones skipped. */
     private final RateLimitedWarn unavailableWarn = new RateLimitedWarn(60_000);
 
@@ -52,6 +53,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.properties = properties;
         this.metrics = metrics;
         this.objectMapper = objectMapper;
+        this.clientIps = new ClientIpResolver(properties.trustForwardedFor());
     }
 
     @Override
@@ -65,7 +67,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         ConsumptionProbe probe;
         try {
-            probe = limiter.tryConsume("rl:" + policy.id() + ":" + clientIp(request), properties.limit(policy));
+            probe = limiter.tryConsume("rl:" + policy.id() + ":" + clientIps.resolve(request), properties.limit(policy));
         } catch (RateLimiterUnavailableException e) {
             Throwable cause = NestedExceptionUtils.getMostSpecificCause(e);
             unavailableWarn.warn(log, "Rate limiter unavailable, letting requests through: {}: {}",
@@ -95,10 +97,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static boolean isUnder(String path, String prefix) {
         return path.equals(prefix) || path.startsWith(prefix + "/");
-    }
-
-    private String clientIp(HttpServletRequest request) {
-        return request.getRemoteAddr();
     }
 
     static long wholeSecondsUp(long nanos) {

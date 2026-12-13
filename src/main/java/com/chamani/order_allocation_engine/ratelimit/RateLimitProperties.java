@@ -13,16 +13,18 @@ import java.time.Duration;
 /**
  * {@code rate-limit.*}. The Redis connection itself is the usual {@code spring.data.redis.*}.
  *
- * @param enabled      off: no filter and no Redis connection
- * @param redisTimeout longest a request waits for Redis before it is let through unlimited
- * @param demo         limit per client IP on {@code /api/demo/**}
- * @param api          limit per client IP on every other {@code /api/**}
+ * @param enabled           off: no filter and no Redis connection
+ * @param redisTimeout      longest a request waits for Redis before it is let through unlimited
+ * @param trustForwardedFor count by the right-most {@code X-Forwarded-For} entry; only behind a proxy that appends it
+ * @param demo              limit per client IP on {@code /api/demo/**}
+ * @param api               limit per client IP on every other {@code /api/**}
  */
 @ConfigurationProperties("rate-limit")
 @Validated
 public record RateLimitProperties(
         @DefaultValue("true") boolean enabled,
         @DefaultValue("500ms") @NotNull @DurationMin(millis = 1) Duration redisTimeout,
+        @DefaultValue("false") boolean trustForwardedFor,
         @NotNull @Valid Limit demo,
         @NotNull @Valid Limit api) {
 
