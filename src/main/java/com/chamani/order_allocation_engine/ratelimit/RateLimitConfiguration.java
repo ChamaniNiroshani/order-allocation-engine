@@ -3,6 +3,7 @@ package com.chamani.order_allocation_engine.ratelimit;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.lettuce.core.RedisURI;
 import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.data.redis.RedisProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -24,6 +25,11 @@ public class RateLimitConfiguration {
     @Bean(destroyMethod = "close")
     RedisRateLimiter redisRateLimiter(RedisProperties redis, RateLimitProperties properties) {
         return new RedisRateLimiter(redisUri(redis), properties.redisTimeout());
+    }
+
+    @Bean
+    ApplicationRunner rateLimiterWarmUp(RedisRateLimiter limiter) {
+        return args -> limiter.warmUp();
     }
 
     @Bean

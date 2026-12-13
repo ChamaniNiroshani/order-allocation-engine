@@ -140,6 +140,13 @@ class RateLimitIntegrationTest {
         assertThat(ttlMillis).isBetween(1L, 730_000L);
     }
 
+    /** Otherwise the first requests after a start would run out of time while connecting, and pass unlimited. */
+    @Test
+    void theConnectionIsWarmedUpAtStartup() throws Exception {
+        assertThat(REDIS.execInContainer("redis-cli", "exists", RedisRateLimiter.WARM_UP_KEY).getStdout().trim())
+                .isEqualTo("1");
+    }
+
     @Test
     void actuatorHealthIsNeverLimited() throws Exception {
         use(5, "192.0.2.6", "/api/warehouses", 200);
