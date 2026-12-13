@@ -17,6 +17,22 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # ---- Redis: the shared token buckets of the rate limiter (docs/adr/0012) --------------------------------------
+  # No persistence: a bucket is worth about a minute of history, so losing it on a restart costs nothing.
+  redis:
+    image: redis:7-alpine
+    container_name: oae-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      # for the app run from the IDE; bound to this machine only, because this Redis has no password
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   # ---- The application itself (profile "app") ----------------------------------------------------------------
   # Start the whole stack:  docker compose --profile app up -d --build
   # It is in a PROFILE on purpose: Spring Boot's Docker Compose support starts every service that has no profile when
@@ -32,10 +48,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-order_allocation_database}
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-postgres}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-postgres}
+      SPRING_DATA_REDIS_HOST: redis
       SPRING_DOCKER_COMPOSE_ENABLED: "false"        # we ARE the compose stack; do not look for one inside the container
       # The demo console needs the demo endpoints and the demo warehouses (docs/adr/0011). Anyone who can reach this app can
       # then choose how stock is locked and how payments end: never use this profile on a public instance.
