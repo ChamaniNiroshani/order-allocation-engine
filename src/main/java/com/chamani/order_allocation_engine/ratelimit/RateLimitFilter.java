@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -59,7 +60,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        RateLimitPolicy policy = policyFor(PATHS.getPathWithinApplication(request));
+        RateLimitPolicy policy = policyFor(request.getMethod(), PATHS.getPathWithinApplication(request));
         if (policy == null) {
             chain.doFilter(request, response);
             return;
@@ -88,7 +89,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     /** @return null when the path is not limited */
-    static RateLimitPolicy policyFor(String path) {
+    static RateLimitPolicy policyFor(String method, String path) {
+        if (HttpMethod.POST.matches(method) && path.equals("/api/demo/concurrency-runs")) {
+            return RateLimitPolicy.DEMO_HEAVY;
+        }
         if (isUnder(path, "/api/demo")) {
             return RateLimitPolicy.DEMO;
         }

@@ -28,8 +28,19 @@ Option 3: a servlet filter takes one token per request from a bucket in Redis, k
 
 | Policy | Paths | Default |
 |---|---|---|
-| `demo` | `/api/demo/**` | 10 requests, refilled over 1 minute |
+| `demo-heavy` | `POST /api/demo/concurrency-runs` | 5 requests, refilled over 1 minute |
+| `demo` | every other `/api/demo/**` | 30 requests, refilled over 1 minute |
 | `api` | every other `/api/**` | 120 requests, refilled over 1 minute |
+
+Each policy has its own bucket, so using one up does not touch the others.
+
+### Limits follow request cost
+
+One number for all demo endpoints has to be low enough for the most expensive one, and then it is too low for the rest.
+A concurrency run fires hundreds of orders, so it gets 5 a minute. A reset reloads a small seed data set, and the demo
+console needs four of them for one warehouse comparison, so it stays with the other demo calls at 30 a minute (seven
+comparisons). A new endpoint under `/api/demo/**` starts in `demo`; one that is expensive has to be added to
+`demo-heavy`.
 
 Actuator, Swagger UI and the frontend's files are not limited. A refused request gets 429 with `Retry-After` (whole
 seconds, rounded up), `X-RateLimit-Remaining` and a problem body. A bucket expires from Redis shortly after it would be
@@ -61,8 +72,8 @@ profile) would otherwise report the left-most, client-chosen entry as the remote
 - In the compose stack the demo console's requests reach the app from nginx, so all its users share one bucket.
 - Users behind one NAT share a limit; a client with many addresses (an IPv6 network, a botnet) gets many limits. This is
   not protection against a distributed attack.
-- The demo console spends four `demo` requests on each warehouse comparison, so a third comparison within a minute is
-  refused. Raise `rate-limit.demo.requests` if that gets in the way.
+- A client can call the reset 30 times a minute. It rewrites the demo warehouses and batches each time, which is
+  acceptable for demo data and would not be for real data (the demo profile is what exposes it).
 - Buckets are refilled by the application's clock, so instances need synchronized clocks.
 - Load tests send everything from one address: they run with `rate-limit.enabled=false`.
 - Follow-up for the AWS step: provide Redis (ElastiCache) and set `SPRING_DATA_REDIS_HOST` and

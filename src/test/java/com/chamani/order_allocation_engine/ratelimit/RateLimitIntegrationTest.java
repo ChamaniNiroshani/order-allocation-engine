@@ -18,7 +18,9 @@ import java.net.URI;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -32,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "rate-limit.enabled=true",
         "rate-limit.redis-timeout=5s",          // a slow test machine must not turn a decision into a bypass
+        "rate-limit.demo-heavy.period=1h",     // the number of requests is the shipped default, 5
         "rate-limit.demo.requests=3", "rate-limit.demo.period=1h",
         "rate-limit.api.requests=5", "rate-limit.api.period=1h"})
 @AutoConfigureMockMvc
@@ -120,6 +123,37 @@ class RateLimitIntegrationTest {
 
         use(1, "192.0.2.3", "/api/demo/ping", 404);
         use(1, "192.0.2.3", "/api/warehouses", 200);
+    }
+
+    /** The run is sent without a body: it is refused (not 429) after it got past the limiter, and nothing is fired. */
+    @Test
+    void concurrencyRunsAreLimitedAfterFive_whileOtherDemoCallsStillPass() throws Exception {
+        double rejected = count("demo-heavy", "rejected");
+
+        for (int remaining = 4; remaining >= 0; remaining--) {
+            mockMvc.perform(from("192.0.2.7", post("/api/demo/concurrency-runs")))
+                    .andExpect(status().is(not(429)))
+                    .andExpect(header().string("X-RateLimit-Remaining", String.valueOf(remaining)));
+        }
+        mockMvc.perform(from("192.0.2.7", post("/api/demo/concurrency-runs")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.policy").value("demo-heavy"));
+        mockMvc.perform(from("192.0.2.7", post(URI.create("/%61pi/demo/concurrency-runs"))))
+                .andExpect(status().isTooManyRequests());
+
+        use(3, "192.0.2.7", "/api/demo/ping", 404);
+        assertThat(count("demo-heavy", "rejected") - rejected).isEqualTo(2);
+    }
+
+    /** The reset is cheap enough for the lighter policy: one warehouse comparison in the demo console makes four. */
+    @Test
+    void resetIsCountedAsALightDemoCall() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            mockMvc.perform(from("192.0.2.8", post("/api/demo/reset"))).andExpect(status().is(not(429)));
+        }
+        mockMvc.perform(from("192.0.2.8", post("/api/demo/reset")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.policy").value("demo"));
     }
 
     @Test

@@ -16,7 +16,8 @@ import java.time.Duration;
  * @param enabled           off: no filter and no Redis connection
  * @param redisTimeout      longest a request waits for Redis before it is let through unlimited
  * @param trustForwardedFor count by the right-most {@code X-Forwarded-For} entry; only behind a proxy that appends it
- * @param demo              limit per client IP on {@code /api/demo/**}
+ * @param demoHeavy         limit per client IP on {@code POST /api/demo/concurrency-runs}
+ * @param demo              limit per client IP on every other {@code /api/demo/**}
  * @param api               limit per client IP on every other {@code /api/**}
  */
 @ConfigurationProperties("rate-limit")
@@ -25,6 +26,7 @@ public record RateLimitProperties(
         @DefaultValue("true") boolean enabled,
         @DefaultValue("500ms") @NotNull @DurationMin(millis = 1) Duration redisTimeout,
         @DefaultValue("false") boolean trustForwardedFor,
+        @NotNull @Valid Limit demoHeavy,
         @NotNull @Valid Limit demo,
         @NotNull @Valid Limit api) {
 
@@ -36,6 +38,7 @@ public record RateLimitProperties(
 
     public Limit limit(RateLimitPolicy policy) {
         return switch (policy) {
+            case DEMO_HEAVY -> demoHeavy;
             case DEMO -> demo;
             case API -> api;
         };

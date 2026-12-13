@@ -71,7 +71,7 @@ stay at zero: above it, nothing is being limited.
 
 ## Rate limiting
 
-`/api/**` is limited per client IP, `/api/demo/**` more strictly; settings are in the [README](../README.md#run-it-locally)
+`/api/**` is limited per client IP, `/api/demo/**` more strictly and a concurrency run most strictly; settings are in the [README](../README.md#run-it-locally)
 and the reasons in [ADR-0012](adr/0012-rate-limiting.md). The buckets are in Redis: `docker compose up -d` starts it on
 `127.0.0.1:6379`, and without it the app runs unlimited. To empty all buckets: `docker exec oae-redis redis-cli flushall`.
 
