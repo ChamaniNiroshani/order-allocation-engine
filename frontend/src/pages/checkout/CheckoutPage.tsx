@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useRetryCountdown } from '../../api/useRetryCountdown'
 import { ErrorBanner, NoticeBanner } from '../../components/ErrorBanner'
 import { finalStatus } from '../../api/domain'
 import type { Checkout, SagaStatus, Transition } from '../../api/domain'
@@ -15,6 +16,7 @@ import styles from './CheckoutPage.module.css'
 export function CheckoutPage({ backendUp }: { backendUp: boolean }) {
   const flow = useCheckoutFlow()
   const { current, earlier, phase, retry } = flow
+  const waitSeconds = useRetryCountdown(flow.error)
   // a checkout joins the table once it has finished
   const finished = phase === 'done' && current ? [current, ...earlier] : earlier
   const recent = finished.slice(0, 5)
@@ -45,6 +47,7 @@ export function CheckoutPage({ backendUp }: { backendUp: boolean }) {
           running={phase === 'running'}
           retrying={retry === 'sending'}
           disabled={!backendUp}
+          waiting={waitSeconds > 0}
           idempotencyKey={flow.idempotencyKey}
           newItemStock={flow.newItemStock}
           onCheckout={start}

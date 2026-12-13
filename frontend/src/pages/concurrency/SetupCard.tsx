@@ -22,11 +22,13 @@ const FIELDS = [
 interface Props {
   running: boolean
   disabled: boolean
+  /** Rate limited: the run cannot be started yet. */
+  waiting: boolean
   onStart: (config: RunConfig) => void
   onReset: () => void
 }
 
-export function SetupCard({ running, disabled, onStart, onReset }: Props) {
+export function SetupCard({ running, disabled, waiting, onStart, onReset }: Props) {
   const [values, setValues] = useState(DEFAULTS)
   const [strategy, setStrategy] = useState<LockingMode>('PESSIMISTIC')
   const locked = running || disabled
@@ -89,10 +91,10 @@ export function SetupCard({ running, disabled, onStart, onReset }: Props) {
         />
 
         <div className={styles.actions}>
-          <Button type="submit" loading={running} disabled={disabled} icon={<PlayIcon size={18} />}>
+          <Button type="submit" loading={running} disabled={disabled || waiting} icon={<PlayIcon size={18} />}>
             Create item &amp; fire
           </Button>
-          <Button variant="secondary" onClick={handleReset} disabled={locked} icon={<ResetIcon size={18} />}>
+          <Button variant="secondary" onClick={handleReset} disabled={locked || waiting} icon={<ResetIcon size={18} />}>
             Reset
           </Button>
         </div>

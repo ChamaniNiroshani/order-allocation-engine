@@ -15,6 +15,8 @@ interface Props {
   running: boolean
   retrying: boolean
   disabled: boolean
+  /** Rate limited: nothing can be sent yet. */
+  waiting: boolean
   idempotencyKey: string | null
   newItemStock: number
   onCheckout: (itemId: string, quantity: number, outcome: PaymentOutcome) => void
@@ -23,7 +25,7 @@ interface Props {
 }
 
 export function CheckoutForm(props: Props) {
-  const { items, itemsLoaded, running, retrying, disabled, idempotencyKey, newItemStock, onCheckout, onRetry, onNewItem } = props
+  const { items, itemsLoaded, running, retrying, disabled, waiting, idempotencyKey, newItemStock, onCheckout, onRetry, onNewItem } = props
   const [chosenId, setChosenId] = useState('')
   const [quantity, setQuantity] = useState('5')
   const [outcome, setOutcome] = useState<PaymentOutcome>('approve')
@@ -67,7 +69,7 @@ export function CheckoutForm(props: Props) {
             <label className={styles.label} htmlFor="item">
               Item
             </label>
-            <button type="button" className={styles.newItem} disabled={locked} onClick={handleNewItem}>
+            <button type="button" className={styles.newItem} disabled={locked || waiting} onClick={handleNewItem}>
               + New item ({newItemStock} units)
             </button>
           </div>
@@ -90,7 +92,7 @@ export function CheckoutForm(props: Props) {
 
         <Segmented name="outcome" label="Payment outcome" options={OUTCOMES} value={outcome} disabled={locked} className={styles.outcome} onChange={setOutcome} />
 
-        <Button type="submit" loading={running} disabled={disabled || retrying || creating || !item} icon={<PlayIcon size={18} />}>
+        <Button type="submit" loading={running} disabled={disabled || waiting || retrying || creating || !item} icon={<PlayIcon size={18} />}>
           Checkout
         </Button>
       </form>
@@ -104,7 +106,7 @@ export function CheckoutForm(props: Props) {
           </button>
         </div>
         {/* allowed while the checkout runs: that is the case the backend answers with 202 */}
-        <Button variant="secondary" loading={retrying} disabled={disabled || !idempotencyKey} icon={<ResetIcon size={18} />} onClick={onRetry}>
+        <Button variant="secondary" loading={retrying} disabled={disabled || waiting || !idempotencyKey} icon={<ResetIcon size={18} />} onClick={onRetry}>
           Retry with same key
         </Button>
       </div>

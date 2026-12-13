@@ -16,9 +16,9 @@ import type {
   WarehouseResponse,
 } from './types'
 import type { PaymentOutcome } from './domain'
-import { previewConcurrencyRun, previewHealth } from '../mocks/preview'
+import { previewConcurrencyRun, previewHealth, previewRateLimit } from '../mocks/preview'
 
-/** Mock mode only exists to preview the red oversell verdict, which a correct backend never produces. */
+/** Mock mode exists to preview states that are hard to produce for real (see mocks/preview.ts). */
 export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
 
 /** The request never got an answer: the backend is down, or the network is. */
@@ -42,6 +42,19 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** 429: the client has to wait before it asks again. */
+export class RateLimitedError extends ApiRequestError {
+  declare readonly retryAfterSeconds: number
+  /** When the waiting is over (epoch milliseconds), so that every countdown of this error agrees. */
+  readonly retryAt: number
+
+  constructor(retryAfterSeconds: number) {
+    super(429, 'Too many requests', retryAfterSeconds)
+    this.name = 'RateLimitedError'
+    this.retryAt = Date.now() + retryAfterSeconds * 1000
+  }
+}
+
 interface Reply {
   status: number
   body: unknown
@@ -57,6 +70,11 @@ async function send(method: string, path: string, options: RequestOptions = {}):
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
+  }
+
+  if (USE_MOCKS) {
+    const limited = previewRateLimit(method)
+    if (limited) return { status: 429, body: null, retryAfterSeconds: limited.retryAfterSeconds }
   }
 
   let response: Response
@@ -91,14 +109,17 @@ function messageFor(reply: Reply): string {
     case 400: return 'The request was not accepted.'
     case 404: return 'Not found.'
     case 422: return 'This Idempotency-Key was already used for a different request.'
-    case 429: return 'Too many requests. Try again in a moment.'
     case 502: return 'The payment provider did not answer.'
     case 503: return 'The service is busy, or its database cannot be reached.'
     default: return reply.status >= 500 ? 'The server failed to handle the request.' : 'Unexpected response.'
   }
 }
 
+/** Used when a 429 does not say how long to wait. */
+const DEFAULT_RETRY_AFTER_SECONDS = 1
+
 function fail(reply: Reply): never {
+  if (reply.status === 429) throw new RateLimitedError(reply.retryAfterSeconds ?? DEFAULT_RETRY_AFTER_SECONDS)
   throw new ApiRequestError(reply.status, messageFor(reply), reply.retryAfterSeconds)
 }
 
@@ -179,7 +200,11 @@ export const api = {
   // ---- concurrency demo ----
   /** Runs on the server: the call returns when every order has been answered. */
   async runConcurrency(request: ConcurrencyRunRequest): Promise<ConcurrencyRunResponse> {
-    if (USE_MOCKS) return previewConcurrencyRun(request)
+    if (USE_MOCKS) {
+      const limited = previewRateLimit('POST')
+      if (limited) throw new RateLimitedError(limited.retryAfterSeconds)
+      return previewConcurrencyRun(request)
+    }
     return expectDemo(await send('POST', '/api/demo/concurrency-runs', { body: request }), 200)
   },
 
