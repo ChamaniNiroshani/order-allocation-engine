@@ -12,6 +12,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -26,6 +27,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.net.URI;
 import java.sql.SQLException;
 import java.sql.SQLNonTransientConnectionException;
 import java.sql.SQLTransientConnectionException;
@@ -75,11 +77,16 @@ public class GlobalExceptionHandler {
 
     /** Demo profile only: a second concurrency run while one is in progress. */
     @ExceptionHandler(DemoRunBusyException.class)
-    public ResponseEntity<Map<String, Object>> handleDemoRunBusy(DemoRunBusyException ex) {
-        ResponseEntity<Map<String, Object>> response = buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
-        return ResponseEntity.status(response.getStatusCode())
-                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
-                .body(response.getBody());
+    public ResponseEntity<ProblemDetail> handleDemoRunBusy(DemoRunBusyException ex) {
+        // A conflict with the current state, not a limit: nothing says when the other run ends, so no Retry-After.
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setType(URI.create("urn:problem-type:demo-run-in-progress"));
+        problem.setTitle("Run in progress");
+        // the fields of every other error of this API, so a client can read all errors the same way
+        problem.setProperty("timestamp", Instant.now().toString());
+        problem.setProperty("error", HttpStatus.CONFLICT.getReasonPhrase());
+        problem.setProperty("message", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
     }
 
     @ExceptionHandler(StockContentionException.class)

@@ -37,7 +37,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class ConcurrencyRunService {
 
     private static final Logger log = LoggerFactory.getLogger(ConcurrencyRunService.class);
-    private static final int RETRY_AFTER_SECONDS = 2;
     private static final long RUN_TIMEOUT_SECONDS = 60;
 
     private enum Outcome { ALLOCATED, REJECTED, CONTENTION, ERROR }
@@ -69,7 +68,7 @@ public class ConcurrencyRunService {
     /** @throws DemoRunBusyException if another run is in progress */
     public ConcurrencyRunResponse run(ConcurrencyRunRequest request) {
         if (!running.compareAndSet(false, true)) {
-            throw new DemoRunBusyException(RETRY_AFTER_SECONDS);
+            throw new DemoRunBusyException();
         }
         try {
             return doRun(request);

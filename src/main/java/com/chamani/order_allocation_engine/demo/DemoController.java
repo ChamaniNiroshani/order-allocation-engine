@@ -37,7 +37,8 @@ public class DemoController {
             content = @Content(schema = @Schema(implementation = ConcurrencyRunResponse.class)))
     @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
     @ApiResponse(responseCode = "415", ref = OpenApiConfig.UNSUPPORTED_MEDIA_TYPE)
-    @ApiResponse(responseCode = "429", description = "Another run is in progress. Retry-After says when to try again")
+    @ApiResponse(responseCode = "409", description = "Another run is in progress (problem+json). Start this one when it has finished",
+            content = @Content(mediaType = "application/problem+json"))
     @ApiResponse(responseCode = "503", ref = OpenApiConfig.UNAVAILABLE)
     @PostMapping(path = "/concurrency-runs", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ConcurrencyRunResponse concurrencyRun(@Valid @RequestBody ConcurrencyRunRequest request) {

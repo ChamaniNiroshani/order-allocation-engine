@@ -31,7 +31,7 @@ three locking strategies behave differently, and that a failed payment is undone
 `X-Demo-Locking-Mode` and `X-Demo-Payment`, `POST /api/demo/concurrency-runs`, and `POST /api/demo/reset`, which puts the
 warehouse demo data back to the dev seed. A run creates an item and sends the
 orders from a bounded pool of server threads (`demo.concurrency-threads`, default 8, below the connection pool), through
-the same facade `POST /api/orders` uses, one run at a time (a second gets 429). It reports how many orders were
+the same facade `POST /api/orders` uses, one run at a time (a second gets 409 Conflict). It reports how many orders were
 allocated, rejected, gave up under contention or failed, and the oversell, which is read from the allocation rows in
 the database and not from the responses.
 

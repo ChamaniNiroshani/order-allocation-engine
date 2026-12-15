@@ -1,14 +1,9 @@
 package com.chamani.order_allocation_engine.demo;
 
-/** A concurrency run is already in progress: runs share one small pool and one connection pool, so they take turns (HTTP 429). */
+/** A concurrency run is already in progress: runs share one small pool and one connection pool, so they take turns (HTTP 409). */
 public class DemoRunBusyException extends RuntimeException {
 
-    private final int retryAfterSeconds;
-
-    public DemoRunBusyException(int retryAfterSeconds) {
-        super("A concurrency run is already in progress. Try again in a moment.");
-        this.retryAfterSeconds = retryAfterSeconds;
+    public DemoRunBusyException() {
+        super("A concurrency run is already in progress. Wait until it has finished, then start the next one.");
     }
-
-    public int getRetryAfterSeconds() { return retryAfterSeconds; }
 }
