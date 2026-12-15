@@ -7,12 +7,15 @@ export type LockingMode = 'PESSIMISTIC' | 'OPTIMISTIC' | 'ATOMIC_UPDATE'
 export type CustomerTier = 'PRIORITY' | 'STANDARD'
 export type StrategyType = 'NEAREST' | 'FEFO' | 'SPLIT'
 
-/** The body of every error response (GlobalExceptionHandler): 400, 404, 422, 429, 500, 502, 503. */
-export interface ApiError {
+/** The body of every error response: `message` is always there; the problem bodies (409 for a run in progress, 429) also have `detail`. */
+export interface ProblemBody {
   timestamp: string
   status: number
   error: string
   message: string
+  /** RFC 9457: what happened, in a sentence. Same text as `message`. */
+  detail?: string
+  title?: string
 }
 
 /** One page of a list. Pages count from 0. */

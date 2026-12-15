@@ -1,7 +1,7 @@
 // The only place that talks to the backend. Relative URLs only: in development Vite proxies them (vite.config.ts), in
 // Docker nginx does, so the browser never needs a backend address and there is no CORS.
 import type {
-  ApiError,
+  ProblemBody,
   BatchResponse,
   ConcurrencyRunRequest,
   ConcurrencyRunResponse,
@@ -103,11 +103,14 @@ async function send(method: string, path: string, options: RequestOptions = {}):
 
 /** The backend's own message when it sent one, otherwise plain English for the status. */
 function messageFor(reply: Reply): string {
-  const message = (reply.body as Partial<ApiError> | null)?.message
+  // the problem body's `detail` first (RFC 9457), then `message`, which every error of this API has
+  const body = reply.body as Partial<ProblemBody> | null
+  const message = body?.detail || body?.message
   if (message) return message
   switch (reply.status) {
     case 400: return 'The request was not accepted.'
     case 404: return 'Not found.'
+    case 409: return 'The request conflicts with the current state.'
     case 422: return 'This Idempotency-Key was already used for a different request.'
     case 502: return 'The payment provider did not answer.'
     case 503: return 'The service is busy, or its database cannot be reached.'
