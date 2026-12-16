@@ -4,6 +4,8 @@ import com.chamani.order_allocation_engine.idempotency.IdempotencyKeys;
 import com.chamani.order_allocation_engine.idempotency.IdempotentFlow;
 import com.chamani.order_allocation_engine.model.Order;
 import com.chamani.order_allocation_engine.model.OrderStatus;
+import com.chamani.order_allocation_engine.outbox.OutboxEventType;
+import com.chamani.order_allocation_engine.outbox.OutboxWriter;
 import com.chamani.order_allocation_engine.repository.InventoryItemRepository;
 import com.chamani.order_allocation_engine.repository.OrderRepository;
 import com.chamani.order_allocation_engine.service.OrderAuditService;
@@ -21,6 +23,8 @@ import java.util.UUID;
  * Every step that changes an order first locks its row (SELECT ... FOR UPDATE) and then checks the
  * current status. That is what stops the saga and the expiry job from both acting on one order, and
  * it makes compensation idempotent: stock is released only on a RESERVED -> CANCELLED/EXPIRED move.
+ *
+ * Each change also writes its event to the outbox in the same transaction (docs/adr/0013).
  */
 @Service
 public class CheckoutSteps {
@@ -37,11 +41,15 @@ public class CheckoutSteps {
     private final OrderAuditService orderAudit;
     private final IdempotencyKeys idempotencyKeys;
 
+    private final OutboxWriter outbox;
+
     public CheckoutSteps(OrderRepository orderRepository,
                          InventoryItemRepository inventoryItemRepository,
                          StockReservationService stockReservationService,
                          OrderAuditService orderAudit,
-                         IdempotencyKeys idempotencyKeys) {
+                         IdempotencyKeys idempotencyKeys,
+                         OutboxWriter outbox) {
+        this.outbox = outbox;
         this.idempotencyKeys = idempotencyKeys;
         this.orderRepository = orderRepository;
         this.inventoryItemRepository = inventoryItemRepository;
@@ -65,10 +73,12 @@ public class CheckoutSteps {
         if (!stockReservationService.reserve(itemId, quantity)) {
             order.markFailed(CheckoutOutcomes.REASON_INSUFFICIENT);
             orderAudit.record(order, before);
+            outbox.write(OutboxEventType.ORDER_FAILED, order);
             return new Reservation(order, null);
         }
         order.reserve();
         orderAudit.record(order, before);
+        outbox.write(OutboxEventType.ORDER_RESERVED, order);
 
         BigDecimal unitPrice = inventoryItemRepository.findById(itemId).orElseThrow().getUnitPrice();
         return new Reservation(order, unitPrice.multiply(BigDecimal.valueOf(quantity)));
@@ -87,6 +97,7 @@ public class CheckoutSteps {
                 OrderAuditService.Snapshot before = orderAudit.snapshot(order);
                 order.markPaid(paymentId);
                 orderAudit.record(order, before);
+                outbox.write(OutboxEventType.ORDER_PAID, order);
                 return PaymentRecording.RECORDED;
             }
             case PAID, CONFIRMED -> {
@@ -113,6 +124,7 @@ public class CheckoutSteps {
         stockReservationService.confirm(order.getItemId(), order.getQuantityRequested());
         order.confirm();
         orderAudit.record(order, before);
+        outbox.write(OutboxEventType.ORDER_CONFIRMED, order);
         return order;
     }
 
@@ -128,6 +140,7 @@ public class CheckoutSteps {
             stockReservationService.release(order.getItemId(), order.getQuantityRequested());
             order.cancel(reason);
             orderAudit.record(order, before);
+            outbox.write(OutboxEventType.ORDER_CANCELLED, order);
         }
         return order;
     }
@@ -139,6 +152,7 @@ public class CheckoutSteps {
         OrderAuditService.Snapshot before = orderAudit.snapshot(order);
         order.recordRefund();
         orderAudit.record(order, before, OrderAuditService.ACTION_PAYMENT_REFUNDED);
+        outbox.write(OutboxEventType.PAYMENT_REFUNDED, order);
         return order;
     }
 

@@ -2,6 +2,8 @@ package com.chamani.order_allocation_engine.saga;
 
 import com.chamani.order_allocation_engine.model.Order;
 import com.chamani.order_allocation_engine.model.OrderStatus;
+import com.chamani.order_allocation_engine.outbox.OutboxEventType;
+import com.chamani.order_allocation_engine.outbox.OutboxWriter;
 import com.chamani.order_allocation_engine.repository.OrderRepository;
 import com.chamani.order_allocation_engine.service.OrderAuditService;
 import com.chamani.order_allocation_engine.service.StockReservationService;
@@ -14,7 +16,7 @@ import java.util.UUID;
 
 /**
  * One batch of expiry work per call, each call ONE transaction: lock the batch (SKIP LOCKED), change the
- * orders, move the stock and write the audit rows together. Separate bean from the job so the call goes
+ * orders, move the stock and write the audit rows and outbox events together. Separate bean from the job so the call goes
  * through the Spring proxy.
  */
 @Service
@@ -24,9 +26,13 @@ public class ReservationExpiryService {
     private final StockReservationService stockReservationService;
     private final OrderAuditService orderAudit;
 
+    private final OutboxWriter outbox;
+
     public ReservationExpiryService(OrderRepository orderRepository,
                                     StockReservationService stockReservationService,
-                                    OrderAuditService orderAudit) {
+                                    OrderAuditService orderAudit,
+                                    OutboxWriter outbox) {
+        this.outbox = outbox;
         this.orderRepository = orderRepository;
         this.stockReservationService = stockReservationService;
         this.orderAudit = orderAudit;
@@ -48,6 +54,7 @@ public class ReservationExpiryService {
             stockReservationService.release(order.getItemId(), order.getQuantityRequested());
             order.expire();
             orderAudit.record(order, before);
+            outbox.write(OutboxEventType.RESERVATION_EXPIRED, order);
         }
         return stale;
     }
@@ -76,6 +83,7 @@ public class ReservationExpiryService {
             stockReservationService.confirm(order.getItemId(), order.getQuantityRequested());
             order.confirm();
             orderAudit.record(order, before);
+            outbox.write(OutboxEventType.ORDER_CONFIRMED, order);
         }
         return stuck.size();
     }
