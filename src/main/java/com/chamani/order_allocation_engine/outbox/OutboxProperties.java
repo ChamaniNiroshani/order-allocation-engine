@@ -41,7 +41,7 @@ public record OutboxProperties(
     public record InspectionQueue(@DefaultValue("true") boolean enabled,
                                   @DefaultValue("oae.events.inspect") String name,
                                   @DefaultValue("24h") Duration ttl,
-                                  @DefaultValue("10000") int maxLength) {
+                                  @DefaultValue("1000") int maxLength) {
     }
 
     public OutboxProperties {

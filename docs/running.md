@@ -85,6 +85,22 @@ exchange `oae.events` ([ADR-0013](adr/0013-transactional-outbox.md)). `docker co
 "Nack message requeue true" to leave them in the queue. Each shows its routing key, `message_id`, headers and JSON body.
 To receive only some events, bind your own queue to `oae.events` with a key such as `OrderConfirmed` or `#`.
 
+Nothing consumes that queue, so it keeps only the newest 1,000 messages (`outbox.inspection-queue.max-length`), each for
+at most 24 h; the oldest is dropped first.
+
+**After changing the queue's limits** (also: a queue created before the limit was 1,000): RabbitMQ does not change the
+arguments of an existing queue. The application still starts and publishes, but the queue keeps its old limit and the log
+shows `PRECONDITION_FAILED - inequivalent arg 'x-max-length'`. Delete the queue once, which discards its messages, then
+restart the application, which declares it again:
+
+```bash
+docker exec oae-rabbitmq rabbitmqctl delete_queue oae.events.inspect
+docker compose --profile app restart app
+```
+
+(Or delete it in the management UI: Queues and Streams > `oae.events.inspect` > Delete. Running from the IDE, restart that
+run instead.) Between the delete and the restart no queue is bound, so new events stay pending and are sent afterwards.
+
 **See what is waiting:**
 
 ```bash
