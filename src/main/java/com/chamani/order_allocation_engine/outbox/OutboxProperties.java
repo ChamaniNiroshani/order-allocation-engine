@@ -14,7 +14,10 @@ import java.time.Duration;
  * @param confirmTimeout  longest wait for the broker to confirm a batch
  * @param initialBackoff  wait after the first failed publish; it doubles with every further failure
  * @param maxBackoff      upper bound of that wait, so also the longest delay after the broker returns
+ * @param retention       how long published events are kept
+ * @param cleanupInterval pause between two runs of the job that deletes them
  * @param inspectionQueue a bounded queue that receives every event, so that events can be looked at and are routable
+ * @param metrics         whether the gauges are read from the table
  */
 @ConfigurationProperties("outbox")
 public record OutboxProperties(
@@ -24,9 +27,15 @@ public record OutboxProperties(
         @DefaultValue("5s") Duration confirmTimeout,
         @DefaultValue("1s") Duration initialBackoff,
         @DefaultValue("30s") Duration maxBackoff,
-        @DefaultValue InspectionQueue inspectionQueue) {
+        @DefaultValue("7d") Duration retention,
+        @DefaultValue("1h") Duration cleanupInterval,
+        @DefaultValue InspectionQueue inspectionQueue,
+        @DefaultValue Metrics metrics) {
 
     public record Relay(@DefaultValue("true") boolean enabled) {
+    }
+
+    public record Metrics(@DefaultValue("true") boolean enabled, @DefaultValue("5s") Duration refreshInterval) {
     }
 
     public record InspectionQueue(@DefaultValue("true") boolean enabled,
@@ -39,7 +48,8 @@ public record OutboxProperties(
         if (batchSize < 1) {
             throw new IllegalArgumentException("outbox.batch-size must be at least 1");
         }
-        if (!pollInterval.isPositive() || !confirmTimeout.isPositive() || !initialBackoff.isPositive()) {
+        if (!pollInterval.isPositive() || !confirmTimeout.isPositive() || !initialBackoff.isPositive()
+                || !retention.isPositive() || !cleanupInterval.isPositive()) {
             throw new IllegalArgumentException("outbox durations must be positive");
         }
         if (maxBackoff.compareTo(initialBackoff) < 0) {
