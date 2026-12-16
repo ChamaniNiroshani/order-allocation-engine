@@ -1,5 +1,9 @@
 package com.chamani.order_allocation_engine;
 
+import com.chamani.order_allocation_engine.consumer.IdempotentConsumer;
+import com.chamani.order_allocation_engine.consumer.OutboxDelivery;
+import com.chamani.order_allocation_engine.consumer.RefundEventHandler;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.chamani.order_allocation_engine.model.InventoryItem;
 import com.chamani.order_allocation_engine.model.Order;
 import com.chamani.order_allocation_engine.payment.FakePaymentGateway;
@@ -56,6 +60,17 @@ abstract class AbstractSagaScenarioTest {
 
     @Autowired
     protected MeterRegistry meterRegistry;
+
+    @Autowired
+    private RefundEventHandler refundEvents;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    /** What the consumer does with the order's events, without a broker. */
+    protected List<IdempotentConsumer.Outcome> deliverRefundEvents(UUID orderId) {
+        return OutboxDelivery.deliver(jdbc, refundEvents, objectMapper, orderId);
+    }
 
     private final Map<UUID, Integer> initialStock = new ConcurrentHashMap<>();
 

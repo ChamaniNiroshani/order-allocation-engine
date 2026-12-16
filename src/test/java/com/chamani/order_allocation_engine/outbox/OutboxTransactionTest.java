@@ -117,6 +117,9 @@ class OutboxTransactionTest {
         assertThat(OutboxRows.eventTypes(jdbc, failed)).containsExactly("OrderFailed");
         assertThat(OutboxRows.eventTypes(jdbc, expired)).containsExactly("OrderReserved", "ReservationExpired");
         assertThat(orders.findById(expired).orElseThrow().getStatus()).isEqualTo(OrderStatus.EXPIRED);
+        steps.recordPayment(expired, "pay-late");           // approved after the order had expired
+        assertThat(OutboxRows.eventTypes(jdbc, expired))
+                .containsExactly("OrderReserved", "ReservationExpired", "LatePaymentReceived");
         assertThat(jdbc.queryForObject("SELECT payload ->> 'status' FROM outbox_event WHERE aggregate_id = ? "
                 + "AND event_type = 'OrderCancelled'", String.class, cancelled)).isEqualTo("CANCELLED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event WHERE payload::text LIKE '%outbox-%'", Long.class))

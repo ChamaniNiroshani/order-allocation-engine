@@ -42,7 +42,7 @@ public class ReservationExpiryService {
      * RESERVED orders reserved before the cutoff -> EXPIRED, and their stock goes back. Orders a saga step
      * currently holds are skipped (that step is about to decide the order's fate itself).
      *
-     * No gateway call happens here: the caller refunds the returned orders once this transaction has committed.
+     * No gateway call happens here: the consumer of the ReservationExpired events refunds (docs/adr/0014).
      *
      * @return the orders that were expired (a full batch means there may be more)
      */
