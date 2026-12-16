@@ -147,11 +147,15 @@ class OutboxPublishTest {
     @Test
     void aFullInspectionQueue_dropsTheOldest_andKeepsTheNewest() {
         List<CorrelationData> sent = new ArrayList<>();
-        for (int i = 1; i <= 1005; i++) {
-            CorrelationData confirm = new CorrelationData(UUID.randomUUID().toString());
-            rabbit.convertAndSend("oae.events", "OrderReserved", "message-" + i, confirm);
-            sent.add(confirm);
-        }
+        // one channel for all of them: across several channels they would not arrive in this order
+        rabbit.invoke(operations -> {
+            for (int i = 1; i <= 1005; i++) {
+                CorrelationData confirm = new CorrelationData(UUID.randomUUID().toString());
+                operations.convertAndSend("oae.events", "OrderReserved", "message-" + i, confirm);
+                sent.add(confirm);
+            }
+            return null;
+        });
         // all 1005 must have arrived: the queue already holds 1000 before the last ones do
         sent.forEach(confirm -> assertThat(confirm.getFuture()).succeedsWithin(Duration.ofSeconds(30)));
 
