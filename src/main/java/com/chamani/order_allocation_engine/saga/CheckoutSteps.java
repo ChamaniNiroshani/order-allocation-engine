@@ -104,6 +104,8 @@ public class CheckoutSteps {
                 return PaymentRecording.RECORDED;       // already recorded (a retry or the recovery job got here first)
             }
             case EXPIRED, CANCELLED -> {
+                // the saga refunds at once; the event makes sure it happens even if that call, or the app, fails (#28)
+                outbox.write(OutboxEventType.LATE_PAYMENT_RECEIVED, order);
                 return PaymentRecording.TOO_LATE;
             }
             default -> throw new IllegalStateException("Cannot record a payment on a " + order.getStatus() + " order");
@@ -145,10 +147,16 @@ public class CheckoutSteps {
         return order;
     }
 
-    /** The payment of an expired or cancelled order was refunded: say so in the order's reason. */
+    /**
+     * The payment of an expired or cancelled order was refunded: say so in the order's reason. A no-op if it says so
+     * already (the saga and the consumer both get here for a late payment).
+     */
     @Transactional
     public Order recordRefund(UUID orderId) {
         Order order = lock(orderId);
+        if (order.isRefundRecorded()) {
+            return order;
+        }
         OrderAuditService.Snapshot before = orderAudit.snapshot(order);
         order.recordRefund();
         orderAudit.record(order, before, OrderAuditService.ACTION_PAYMENT_REFUNDED);

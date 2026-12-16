@@ -19,7 +19,9 @@ public enum OutboxEventType {
     /** RESERVED -> EXPIRED. The order may have been charged: a refund by idempotency key is owed. */
     RESERVATION_EXPIRED("ReservationExpired"),
     /** A payment that arrived after the order ended was given back (no status change) */
-    PAYMENT_REFUNDED("PaymentRefunded");
+    PAYMENT_REFUNDED("PaymentRefunded"),
+    /** The gateway approved a payment after the order had ended: that money has to go back */
+    LATE_PAYMENT_RECEIVED("LatePaymentReceived");
 
     private final String wireName;
 

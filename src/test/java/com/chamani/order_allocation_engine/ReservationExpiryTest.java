@@ -122,7 +122,7 @@ class ReservationExpiryTest {
         assertEquals(OrderStatus.EXPIRED, order(orderId).getStatus());
         assertEquals("Reservation expired", order(orderId).getFailureReason());
         assertStock(itemId, 10, 0);
-        assertEquals(List.of("PENDING->RESERVED", "RESERVED->EXPIRED", "REFUND_REQUESTED"), actions(orderId));
+        assertEquals(List.of("PENDING->RESERVED", "RESERVED->EXPIRED"), actions(orderId));
     }
 
     @Test
@@ -164,7 +164,7 @@ class ReservationExpiryTest {
         assertEquals(0, job.expireStale());
 
         assertStock(itemId, 10, 0);
-        assertEquals(3, actions(orderId).size());              // reserved, expired, refund requested
+        assertEquals(2, actions(orderId).size());              // reserved, expired
     }
 
     @Test
@@ -275,7 +275,7 @@ class ReservationExpiryTest {
         assertEquals(40, total, "every order expired by exactly one of the two jobs");
         assertStock(itemId, 40, 0);
         for (UUID id : ids) {
-            assertEquals(3, actions(id).size(), "reserved + expired + refund requested, never expired twice");
+            assertEquals(2, actions(id).size(), "reserved + expired, never expired twice");
         }
     }
 

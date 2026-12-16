@@ -4,6 +4,8 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.chamani.order_allocation_engine.consumer.RefundEventHandler;
+import com.chamani.order_allocation_engine.consumer.RefundFailedException;
 import com.chamani.order_allocation_engine.model.OrderStatus;
 import com.chamani.order_allocation_engine.payment.FakePaymentGateway;
 import com.chamani.order_allocation_engine.saga.CheckoutSteps;
@@ -21,14 +23,22 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static com.chamani.order_allocation_engine.consumer.IdempotentConsumer.Outcome.DUPLICATE;
+import static com.chamani.order_allocation_engine.consumer.IdempotentConsumer.Outcome.PROCESSED;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-/** The expiry job gives the money back: a reservation can expire after its payment was already taken. */
+/**
+ * A reservation can expire after its payment was already taken. The expiry only records the event; the consumer of
+ * that event gives the money back.
+ */
 class SagaExpiryRefundScenarioTest extends AbstractSagaScenarioTest {
 
     @Autowired
@@ -54,7 +64,7 @@ class SagaExpiryRefundScenarioTest extends AbstractSagaScenarioTest {
     }
 
     @Test
-    void crashAfterTheCharge_theExpiryReleasesTheStock_andRefundsExactlyOnce() {
+    void crashAfterTheCharge_theExpiryReleasesTheStock_andTheEventRefundsExactlyOnce() {
         UUID itemId = newItem(10);
         String key = newKey();
         UUID orderId = reserveStale(itemId, key);
@@ -66,17 +76,20 @@ class SagaExpiryRefundScenarioTest extends AbstractSagaScenarioTest {
         AtomicBoolean inTransaction = new AtomicBoolean(true);
         doAnswer(invocation -> {
             inTransaction.set(TransactionSynchronizationManager.isActualTransactionActive());
-            assertEquals(OrderStatus.EXPIRED, order(key).getStatus(), "the expiry is committed before the refund call");
             return invocation.callRealMethod();
         }).when(spiedGateway).refund(key);
         double refunds = counter("saga.refunds");
         double failures = counter("saga.refund.failures");
 
         job.expireStale();
-        job.expireStale();                                              // a second run must not refund again
 
         assertEquals(OrderStatus.EXPIRED, order(key).getStatus());
         assertStock(itemId, 10, 0);
+        verify(spiedGateway, never()).refund(key);                      // the job records, it does not call
+
+        assertEquals(List.of(PROCESSED), deliverRefundEvents(orderId));
+        assertEquals(List.of(DUPLICATE), deliverRefundEvents(orderId), "a redelivery must not refund again");
+
         verify(spiedGateway, times(1)).refund(key);
         assertFalse(inTransaction.get(), "no transaction may be open during the gateway call");
         assertEquals(1, spiedGateway.chargeCount(key));
@@ -91,55 +104,50 @@ class SagaExpiryRefundScenarioTest extends AbstractSagaScenarioTest {
         UUID itemId = newItem(10);
         String key = newKey();
         UUID orderId = reserveStale(itemId, key);
-        double failures = counter("saga.refund.failures");
 
         assertEquals(1, job.expireStale());
+        deliverRefundEvents(orderId);
 
         verify(spiedGateway, times(1)).refund(key);
         assertEquals(0, spiedGateway.chargeCount(key), "nothing was charged");
         assertEquals(0, spiedGateway.refundCount(key), "so nothing was paid back");
-        assertEquals(failures, counter("saga.refund.failures"));
-        assertEquals(OrderStatus.EXPIRED, order(key).getStatus());
         assertEquals("Reservation expired", order(key).getFailureReason(), "the order must not claim a refund");
         assertStock(itemId, 10, 0);
         assertEquals(List.of("PENDING->RESERVED", "RESERVED->EXPIRED", "REFUND_REQUESTED"), actions(orderId));
     }
 
     @Test
-    void failedRefund_keepsTheOrderExpired_countsAndWarns_andTheOtherRefundsStillRun() {
+    void failedRefund_isNotMarkedProcessed_soTheRedeliveryRefunds() {
         UUID itemId = newItem(10);
-        String failingKey = newKey();
-        String otherKey = newKey();
-        UUID failing = reserveStale(itemId, failingKey);
-        UUID other = reserveStale(itemId, otherKey);
-        jdbc.update("UPDATE orders SET reserved_at = now() - interval '20 minutes' WHERE order_id = ?", failing);   // refunded first
-        doThrow(new IllegalStateException("gateway down for " + failingKey)).when(spiedGateway).refund(failingKey);
+        String key = newKey();
+        UUID orderId = reserveStale(itemId, key);
+        spiedGateway.charge(orderId, BigDecimal.TEN, key);
+        job.expireStale();
+        doThrow(new IllegalStateException("gateway down for " + key)).when(spiedGateway).refund(key);
         double refunds = counter("saga.refunds");
         double failures = counter("saga.refund.failures");
 
-        Logger jobLogger = (Logger) LoggerFactory.getLogger(ReservationExpiryJob.class);
+        Logger handlerLogger = (Logger) LoggerFactory.getLogger(RefundEventHandler.class);
         ListAppender<ILoggingEvent> logs = new ListAppender<>();
         logs.start();
-        jobLogger.addAppender(logs);
+        handlerLogger.addAppender(logs);
         try {
-            assertEquals(2, job.expireStale());
+            assertThrows(RefundFailedException.class, () -> deliverRefundEvents(orderId));
         } finally {
-            jobLogger.detachAppender(logs);
+            handlerLogger.detachAppender(logs);
         }
 
-        assertEquals(OrderStatus.EXPIRED, order(failingKey).getStatus());
-        assertEquals(OrderStatus.EXPIRED, order(otherKey).getStatus());
-        assertStock(itemId, 10, 0);
         assertEquals(failures + 1, counter("saga.refund.failures"));
-        assertEquals(refunds + 1, counter("saga.refunds"), "only the refund that went through");
-        verify(spiedGateway, times(1)).refund(otherKey);
-        assertEquals(List.of("PENDING->RESERVED", "RESERVED->EXPIRED"), actions(failing));
-        assertEquals(List.of("PENDING->RESERVED", "RESERVED->EXPIRED", "REFUND_REQUESTED"), actions(other));
-
+        assertEquals(refunds, counter("saga.refunds"));
+        assertEquals(List.of("PENDING->RESERVED", "RESERVED->EXPIRED"), actions(orderId));
         assertEquals(1, logs.list.size());
         ILoggingEvent warning = logs.list.get(0);
         assertEquals(Level.WARN, warning.getLevel());
-        assertTrue(warning.getFormattedMessage().contains(failing.toString()), warning.getFormattedMessage());
-        assertFalse(warning.getFormattedMessage().contains(failingKey), "the idempotency key is never logged");
+        assertTrue(warning.getFormattedMessage().contains(orderId.toString()), warning.getFormattedMessage());
+        assertFalse(warning.getFormattedMessage().contains(key), "the idempotency key is never logged");
+
+        reset(spiedGateway);                                            // the gateway is back
+        assertEquals(List.of(PROCESSED), deliverRefundEvents(orderId));
+        assertEquals(1, spiedGateway.refundCount(key));
     }
 }

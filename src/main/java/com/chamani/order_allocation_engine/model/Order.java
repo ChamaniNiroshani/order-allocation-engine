@@ -121,6 +121,13 @@ public class Order {
         this.failureReason = reason;
     }
 
+    private static final String REFUNDED = "payment refunded";
+
+    /** Whether {@link #recordRefund()} has run on this order. */
+    public boolean isRefundRecorded() {
+        return failureReason != null && failureReason.endsWith(REFUNDED);
+    }
+
     /**
      * A payment that arrived after the order was cancelled or expired was given back. Not a status
      * change: it only records the refund in the reason.
@@ -129,7 +136,7 @@ public class Order {
         if (status != OrderStatus.EXPIRED && status != OrderStatus.CANCELLED) {
             throw new IllegalStateException("Only an expired or cancelled order can record a refund, was " + status);
         }
-        this.failureReason = (failureReason == null || failureReason.isBlank() ? "" : failureReason + "; ") + "payment refunded";
+        this.failureReason = (failureReason == null || failureReason.isBlank() ? "" : failureReason + "; ") + REFUNDED;
         this.updatedAt = Instant.now();
     }
 

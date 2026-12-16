@@ -29,8 +29,8 @@ import java.util.function.Supplier;
  *   <li>{@code allocation.requests} {flow, outcome, strategy}: one count per request</li>
  *   <li>{@code allocation.latency} {flow, strategy}: request time, with a percentile histogram for p99 in Prometheus</li>
  *   <li>{@code saga.compensations} {reason}: orders given back (declined | timeout | expired)</li>
- *   <li>{@code saga.refunds}: refunds the saga asked the payment gateway for</li>
- *   <li>{@code saga.refund.failures}: refunds of expired orders that failed (not retried)</li>
+ *   <li>{@code saga.refunds}: refunds the saga or the consumer asked the payment gateway for</li>
+ *   <li>{@code saga.refund.failures}: failed refund attempts of the consumer (they are retried)</li>
  *   <li>{@code reservations.active}: orders currently RESERVED (a cached value, see {@link ActiveReservationsRefresher})</li>
  * </ul>
  * The multi-warehouse fulfilment flow reports on the same two meters with {@code flow=fulfilment} and
