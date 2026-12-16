@@ -31,3 +31,15 @@ groups:
         annotations:
           summary: "More than 0.1% of API requests are failing with a 5xx"
           description: "{{ $value | humanizePercentage }} of requests have been 5xx for 5 minutes (SLO-2: at most 0.1%). See docs/slo.md."
+
+  - name: allocation-engine-consumer
+    rules:
+      # A dead-lettered event can be a refund that is still owed. docs/running.md says how to look and replay.
+      - alert: DeadLetterQueueNotEmpty
+        expr: max(consumer_dlq_depth) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The dead-letter queue oae.events.dlq is not empty"
+          description: "{{ $value }} message(s) could not be processed and may be refunds still owed. See docs/running.md."
