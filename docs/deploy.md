@@ -104,6 +104,11 @@ every request through and warns once a minute. To limit, set `SPRING_DATA_REDIS_
 and `RATE_LIMIT_TRUST_FORWARDED_FOR=true` only if the host puts exactly one proxy in front that appends the client's
 address to `X-Forwarded-For`; check that before relying on it.
 
+**Order events need RabbitMQ** ([ADR-0013](adr/0013-transactional-outbox.md)). `render.yaml` provides none: the app
+works, but every event stays pending in `outbox_event`, which is never cleaned up, and the relay warns. Set
+`SPRING_RABBITMQ_HOST` (and port, user, password and TLS) to a broker, or set `OUTBOX_RELAY_ENABLED=false` to stop the
+attempts. The events are written either way. The `prod` profile polls every 30 s and switches the outbox gauges off.
+
 ## Limits of such a demo
 
 - **No authentication.** If you deploy it, anyone with the URL can create data, which can use up the database's storage or compute
