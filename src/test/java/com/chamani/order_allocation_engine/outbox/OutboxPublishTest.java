@@ -22,6 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.RabbitMQContainer;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,6 +32,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -139,6 +141,17 @@ class OutboxPublishTest {
 
         assertThat(receiveAll()).extracting(m -> m.getMessageProperties().getMessageId()).hasSize(200).doesNotHaveDuplicates();
         assertThat(jdbc.queryForObject("SELECT max(attempts) FROM outbox_event", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void aFullInspectionQueue_dropsTheOldest_andKeepsTheNewest() {
+        for (int i = 1; i <= 1005; i++) {
+            rabbit.convertAndSend("oae.events", "OrderReserved", "message-" + i);
+        }
+
+        await().atMost(Duration.ofSeconds(30))
+                .untilAsserted(() -> assertThat(amqpAdmin.getQueueInfo(QUEUE).getMessageCount()).isEqualTo(1000));
+        assertThat(new String(rabbit.receive(QUEUE, 2_000).getBody())).as("1 to 5 were dropped").isEqualTo("message-6");
     }
 
     @Test

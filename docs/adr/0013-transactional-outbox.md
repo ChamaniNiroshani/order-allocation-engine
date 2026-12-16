@@ -78,7 +78,8 @@ in no health group and `management.health.rabbit.enabled=false`, and nothing con
 - **The table grows.** Published rows are deleted after `outbox.retention` (7 days). Pending rows are never deleted: with
   no broker for a long time the table only grows, and `outbox_pending` is the signal.
 - **A topic exchange drops what no queue is bound for.** The durable queue `oae.events.inspect` is bound to `#`, so every
-  event is routable and can be looked at. Nothing consumes it, so it is limited to 24 h and 10,000 messages. A queue added
+  event is routable and can be looked at. Nothing consumes it, so it keeps only the newest 1,000 messages (`outbox.inspection-queue.max-length`, overflow
+  `drop-head`), each for at most 24 h. A queue added
   later receives only what is published after it was declared.
 - **Polling** adds a query per second per instance, and up to one poll interval of latency.
 - **Not yet fixed: the refund gap of #28.** `ReservationExpired` now records durably that a refund may be owed, but

@@ -27,7 +27,8 @@ public class OutboxRabbitConfiguration {
 
     /**
      * The exchange, and the inspection queue bound to everything. A topic exchange drops a message that no queue is
-     * bound for, and still confirms it. The queue is bounded in age and length because nothing consumes it.
+     * bound for, and still confirms it. Nothing consumes the queue, so it is bounded in age and length; when it is
+     * full the oldest message is dropped (drop-head), so it holds the newest events.
      */
     @Bean
     Declarables outboxTopology(OutboxProperties properties) {
@@ -39,6 +40,7 @@ public class OutboxRabbitConfiguration {
             Queue queue = QueueBuilder.durable(inspection.name())
                     .ttl(Math.toIntExact(inspection.ttl().toMillis()))
                     .maxLength(inspection.maxLength())
+                    .overflow(QueueBuilder.Overflow.dropHead)
                     .build();
             Binding binding = BindingBuilder.bind(queue).to(exchange).with("#");
             declarables.add(queue);
