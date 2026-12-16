@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
@@ -145,9 +146,14 @@ class OutboxPublishTest {
 
     @Test
     void aFullInspectionQueue_dropsTheOldest_andKeepsTheNewest() {
+        List<CorrelationData> sent = new ArrayList<>();
         for (int i = 1; i <= 1005; i++) {
-            rabbit.convertAndSend("oae.events", "OrderReserved", "message-" + i);
+            CorrelationData confirm = new CorrelationData(UUID.randomUUID().toString());
+            rabbit.convertAndSend("oae.events", "OrderReserved", "message-" + i, confirm);
+            sent.add(confirm);
         }
+        // all 1005 must have arrived: the queue already holds 1000 before the last ones do
+        sent.forEach(confirm -> assertThat(confirm.getFuture()).succeedsWithin(Duration.ofSeconds(30)));
 
         await().atMost(Duration.ofSeconds(30))
                 .untilAsserted(() -> assertThat(amqpAdmin.getQueueInfo(QUEUE).getMessageCount()).isEqualTo(1000));
