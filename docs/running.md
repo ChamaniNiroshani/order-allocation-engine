@@ -25,7 +25,7 @@ docker compose --profile app up -d --build
 ```
 
 Builds the image from the [`Dockerfile`](../Dockerfile) (multi-stage, layered, non-root, JRE 21, class data sharing) and
-starts Postgres, Redis, the app, the demo console, Prometheus, Grafana and Jaeger. The app is on **http://localhost:8081** (8080
+starts Postgres, Redis, RabbitMQ, the app, the demo console, Prometheus, Grafana and Jaeger. The app is on **http://localhost:8081** (8080
 stays free for runs from the IDE) and `/actuator/health/readiness` is its healthcheck. The `app` and `frontend` services
 are in a compose profile so that running the app from the IDE does not start a second copy.
 
@@ -75,6 +75,28 @@ stay at zero: above it, nothing is being limited.
 and the reasons in [ADR-0012](adr/0012-rate-limiting.md). The buckets are in Redis: `docker compose up -d` starts it on
 `127.0.0.1:6379`, and without it the app runs unlimited. To empty all buckets: `docker exec oae-redis redis-cli flushall`.
 
+## Order events (RabbitMQ)
+
+Every change of a checkout order writes an event to the `outbox_event` table, and the relay publishes it to the topic
+exchange `oae.events` ([ADR-0013](adr/0013-transactional-outbox.md)). `docker compose up -d` starts the broker.
+
+**See the messages:** open **http://localhost:15672** (user `oae`, password `oae-local`, or `RABBITMQ_USERNAME` /
+`RABBITMQ_PASSWORD` from `.env`), then Queues and Streams > `oae.events.inspect` > Get messages. Set "Ack Mode" to
+"Nack message requeue true" to leave them in the queue. Each shows its routing key, `message_id`, headers and JSON body.
+To receive only some events, bind your own queue to `oae.events` with a key such as `OrderConfirmed` or `#`.
+
+**See what is waiting:**
+
+```bash
+docker exec oae-postgres psql -U postgres -d order_allocation_database -c "SELECT event_type, attempts, next_attempt_at, left(last_error, 60) FROM outbox_event WHERE published_at IS NULL ORDER BY created_at"
+```
+
+Grafana's "Outbox backlog" and "Outbox publishing/s" panels show `outbox_pending`, `outbox_oldest_pending_age_seconds`,
+`outbox_published_total` and `outbox_publish_failures_total`.
+
+**Try an outage:** `docker compose stop rabbitmq`, place some orders (they succeed), watch the backlog grow, then
+`docker compose start rabbitmq`. It drains within `outbox.max-backoff` (30 s) of the broker being ready.
+
 ## Try the fulfilment strategies
 
 With the app running from Maven with the `dev` profile, [`demo-fulfilment.ps1`](demo-fulfilment.ps1) sends the same
@@ -86,7 +108,7 @@ order with `NEAREST`, `FEFO` and `SPLIT` and prints which batches each one used.
 ./mvnw verify
 ```
 
-Tests start their own throwaway Postgres with Testcontainers, so Docker must be running. No local database or
+Tests start their own throwaway Postgres, Redis and RabbitMQ with Testcontainers, so Docker must be running. No local database or
 environment variables are needed. Load tests: [`load-tests/README.md`](../load-tests/README.md).
 
 ## Configuration

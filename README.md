@@ -43,6 +43,7 @@ limited machine capacity and material stock ([proposal](docs/PROPOSAL.md)). As s
 | Checkout saga | Reserve, charge with no lock held, confirm or compensate; a job expires stale reservations and requests a refund |
 | Multi-warehouse | `NEAREST`, `FEFO` (first expiry, first out) or `SPLIT`; batch rows are locked in one fixed order so these locks cannot deadlock each other |
 | Rate limiting | Per client IP, token buckets in Redis shared by all instances; 429 with `Retry-After`; fails open if Redis is down ([ADR-0012](docs/adr/0012-rate-limiting.md)) |
+| Order events | Written in the same transaction as the state change, relayed to RabbitMQ with confirms and backoff; at-least-once ([ADR-0013](docs/adr/0013-transactional-outbox.md)) |
 | Operations | Metrics, JSON logs, tracing, SLOs and alerts, Docker image, CI that publishes the image |
 
 API: `POST /api/orders`, `POST /api/checkout`, `POST /api/fulfilments`, documented in Swagger UI.
@@ -164,7 +165,8 @@ Why it is built this way, including what was rejected: [architecture decision re
 - **No hosted demo.** At 512 MB / 0.1 CPU a local simulation took about 7 minutes to start
   ([ADR-0010](docs/adr/0010-no-free-tier-hosting.md)).
 - **A failed refund for an expired order is not retried**
-  ([#28](https://github.com/ChamaniNiroshani/order-allocation-engine/issues/28)). It is logged and counted.
+  ([#28](https://github.com/ChamaniNiroshani/order-allocation-engine/issues/28)). It is logged and counted. The owed refund
+  is now recorded as a `ReservationExpired` event, but nothing consumes the events yet.
 - **A checkout answered with an error may have saved something.** If the database is lost mid-saga, a reservation or
   payment record can stay until the expiry job picks it up (after 5 minutes by default).
 - **All performance numbers come from one loaded laptop.** Compare them with each other only.
@@ -178,7 +180,8 @@ None of these are built.
 
 - **Shard hot SKUs:** split one item's stock over several rows, so orders stop queueing on a single lock.
 - **Escrow or Redis counters:** hand out quantity from a fast counter and reconcile with the database.
-- **Outbox and Kafka:** record "refund this" in the same transaction as the state change, and retry until it is done.
+- **Consume the order events:** an idempotent consumer with a dead-letter queue, so that an owed refund is retried until
+  it is done.
 - **Run several instances.** They would coordinate only through Postgres: row locks and a fixed batch lock order for
   stock, a primary key for idempotency keys, and `SKIP LOCKED` so two expiry jobs do not take the same order. That is
   the design, **not a tested result**: it has not been run with more than one instance, and the fake gateway would need
@@ -197,6 +200,7 @@ docker compose --profile app up -d --build
 | Swagger UI | http://localhost:8081/swagger-ui.html |
 | Grafana | http://localhost:3000/d/allocation-engine/allocation-engine |
 | Jaeger | http://localhost:16686 |
+| RabbitMQ management (`oae` / `oae-local`) | http://localhost:15672 |
 
 **Rate limiting** (environment variables for the app):
 
@@ -213,6 +217,16 @@ docker compose --profile app up -d --build
 In the compose stack only `RATE_LIMIT_ENABLED` and the three `..._REQUESTS` variables are passed into the app
 container.
 
+**Order events** ([how to see them](docs/running.md#order-events-rabbitmq)):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OUTBOX_RELAY_ENABLED` | `true` | `false`: events are still written, this instance does not publish them |
+| `OUTBOX_POLL_INTERVAL` / `OUTBOX_BATCH_SIZE` | `1s` / `100` | how often and how many |
+| `OUTBOX_MAX_BACKOFF` | `30s` | longest wait between two attempts |
+| `OUTBOX_RETENTION` | `7d` | how long published events are kept |
+| `SPRING_RABBITMQ_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | `localhost` / `5672` / `oae` / `oae-local` | the broker |
+
 - **Tests** (JDK 21 and Docker): `./mvnw verify`, or `.\mvnw.cmd verify` on Windows.
 - **Put traffic on the dashboards** with k6 in Docker. Start the stack with the rate limit off first
   (PowerShell: `$env:RATE_LIMIT_ENABLED="false"; docker compose --profile app up -d`), then:
@@ -220,4 +234,4 @@ container.
 - **More:** [running from the IDE, logs, metrics and configuration](docs/running.md).
 
 **Tech stack:** Java 21 · Spring Boot 3.5 · PostgreSQL 18 · Flyway · Testcontainers · Micrometer · OpenTelemetry ·
-Prometheus · Grafana · Jaeger · k6 · springdoc · Docker · GitHub Actions
+Prometheus · Grafana · Jaeger · RabbitMQ · k6 · springdoc · Docker · GitHub Actions
