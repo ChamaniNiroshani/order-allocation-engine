@@ -40,11 +40,13 @@ public class OutboxRelay {
     private final OutboxStore store;
     private final OutboxPublisher publisher;
     private final OutboxProperties properties;
+    private final OutboxMetrics metrics;
     private final TransactionTemplate transaction;
     private final RateLimitedWarn publishWarn = new RateLimitedWarn(30_000);
 
     public OutboxRelay(OutboxStore store, OutboxPublisher publisher, OutboxProperties properties,
-                       PlatformTransactionManager transactionManager) {
+                       PlatformTransactionManager transactionManager, OutboxMetrics metrics) {
+        this.metrics = metrics;
         this.store = store;
         this.publisher = publisher;
         this.properties = properties;
@@ -75,7 +77,7 @@ public class OutboxRelay {
 
     /** Claims, publishes and records one batch in one transaction. */
     public Result publishBatch() {
-        return transaction.execute(status -> {
+        Result result = transaction.execute(status -> {
             List<OutboxEvent> events = store.claimPending(properties.batchSize());
             List<Sent> sent = new ArrayList<>(events.size());
             int failed = 0;
@@ -107,6 +109,8 @@ public class OutboxRelay {
             }
             return new Result(events.size(), published, failed);
         });
+        metrics.record(result.published(), result.failed());        // counted once the outcome is committed
+        return result;
     }
 
     private record Sent(OutboxEvent event, CompletableFuture<Void> confirm) {

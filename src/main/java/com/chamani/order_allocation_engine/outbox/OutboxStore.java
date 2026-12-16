@@ -16,6 +16,10 @@ public class OutboxStore {
 
     private static final int MAX_ERROR_LENGTH = 1000;
 
+    /** The pending events: how many, and how old the oldest is (zero when there is none). */
+    public record Backlog(long pending, Duration oldestAge) {
+    }
+
     private final JdbcTemplate jdbc;
 
     public OutboxStore(JdbcTemplate jdbc) {
@@ -66,5 +70,22 @@ public class OutboxStore {
                        next_attempt_at = clock_timestamp() + ? * interval '1 millisecond'
                  WHERE id = ?
                 """, shortened, retryIn.toMillis(), id);
+    }
+
+    public Backlog backlog() {
+        return jdbc.queryForObject("""
+                        SELECT count(*), coalesce(extract(epoch FROM now() - min(created_at)) * 1000, 0)
+                          FROM outbox_event WHERE published_at IS NULL
+                        """,
+                (rs, row) -> new Backlog(rs.getLong(1), Duration.ofMillis(Math.max(0, rs.getLong(2)))));
+    }
+
+    /** @return how many published events older than {@code retention} were deleted */
+    @Transactional
+    public int deletePublishedOlderThan(Duration retention) {
+        return jdbc.update("""
+                DELETE FROM outbox_event
+                 WHERE published_at IS NOT NULL AND published_at < now() - ? * interval '1 millisecond'
+                """, retention.toMillis());
     }
 }
