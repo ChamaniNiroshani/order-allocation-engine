@@ -65,6 +65,12 @@
 			<version>${springdoc.version}</version>
 		</dependency>
 
+		<!-- The outbox relay publishes order events to RabbitMQ (docs/adr/0013) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-amqp</artifactId>
+		</dependency>
+
 		<!-- Rate limiting: token buckets in Redis (docs/adr/0012). Plain Lettuce, not the Spring Data starter: nothing
 		     else uses Redis, and the starter would add Redis to /actuator/health, where an outage that the limiter
 		     tolerates (it fails open) would report the whole application DOWN. -->
