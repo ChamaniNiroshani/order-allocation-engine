@@ -35,7 +35,13 @@ public final class DemoContext {
         if (outcome != null) {
             PAYMENT.set(outcome);
         }
-        return () -> restore(PAYMENT, previous);
+        return () -> {
+            if (previous == null) {
+                PAYMENT.remove();
+            } else {
+                PAYMENT.set(previous);
+            }
+        };
     }
 
     /** Uses {@code mode} on this thread until the returned scope is closed. A null mode changes nothing. */
@@ -44,15 +50,13 @@ public final class DemoContext {
         if (mode != null) {
             LOCKING_MODE.set(mode);
         }
-        return () -> restore(LOCKING_MODE, previous);
-    }
-
-    private static <T> void restore(ThreadLocal<T> holder, T previous) {
-        if (previous == null) {
-            holder.remove();
-        } else {
-            holder.set(previous);
-        }
+        return () -> {
+            if (previous == null) {
+                LOCKING_MODE.remove();
+            } else {
+                LOCKING_MODE.set(previous);
+            }
+        };
     }
 
     /** Ends an override. Does not throw, so it can be used in try-with-resources without a catch. */
