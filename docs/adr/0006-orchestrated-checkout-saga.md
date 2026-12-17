@@ -37,5 +37,6 @@ Use orchestration (option 3). `CheckoutOrchestrator` runs synchronously inside t
 - A crash leaves an order `RESERVED` or `PAID` until the job handles it after `checkout.reservation-ttl`. The
   app-kill runs in [chaos.md](../chaos.md) show that recovery. They were run before refund-on-expiry was added.
 - The refund after an expiry is a dual write and is **not retried**
-  ([#28](https://github.com/ChamaniNiroshani/order-allocation-engine/issues/28)).
+  ([#28](https://github.com/ChamaniNiroshani/order-allocation-engine/issues/28)). Changed by
+  [ADR-0014](0014-idempotent-consumer-and-dead-letter-queue.md): the job no longer calls the gateway.
 - Splitting the steps into separate services would mean revisiting this decision.

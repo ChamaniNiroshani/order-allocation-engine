@@ -109,6 +109,10 @@ works, but every event stays pending in `outbox_event`, which is never cleaned u
 `SPRING_RABBITMQ_HOST` (and port, user, password and TLS) to a broker, or set `OUTBOX_RELAY_ENABLED=false` to stop the
 attempts. The events are written either way. The `prod` profile polls every 30 s and switches the outbox gauges off.
 
+**Refunds for expired orders also need it** ([ADR-0014](adr/0014-idempotent-consumer-and-dead-letter-queue.md)): only the
+consumer of the events makes them. Without a broker they are not attempted; they wait in `outbox_event`. Set
+`CONSUMER_ENABLED=false` too, or the consumer keeps trying to connect.
+
 ## Limits of such a demo
 
 - **No authentication.** If you deploy it, anyone with the URL can create data, which can use up the database's storage or compute

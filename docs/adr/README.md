@@ -17,3 +17,4 @@ New records start from [the template](0000-template.md).
 | [0011](0011-demo-profile-and-server-side-concurrency-runs.md) | Demo profile, server-side runs | Demo features exist only with `demo.enabled`; the concurrency run happens inside the backend, because a browser cannot send requests at once. |
 | [0012](0012-rate-limiting.md) | Rate limiting | Token buckets per client IP in Redis, shared by all instances; fails open. |
 | [0013](0013-transactional-outbox.md) | Transactional outbox | Order events are written with the state change and relayed to RabbitMQ, at least once. |
+| [0014](0014-idempotent-consumer-and-dead-letter-queue.md) | Idempotent consumer and dead-letter queue | Events are consumed once, retried through TTL queues, then dead-lettered. |
