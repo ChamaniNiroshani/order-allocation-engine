@@ -78,7 +78,7 @@ export function useWarehouses() {
     void load()
   }, [load])
 
-  const skus = [...new Set(batches.map((b) => b.sku))].sort()
+  const skus = [...new Set(batches.map((b) => b.sku))].sort((a, b) => a.localeCompare(b))
 
   /**
    * One real call per strategy. A real allocation takes stock, so the demo data is reset before each call: all three start
