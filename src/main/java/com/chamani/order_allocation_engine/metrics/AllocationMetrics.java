@@ -70,13 +70,13 @@ public class AllocationMetrics {
 
     private static final Duration SLO_THRESHOLD = Duration.ofMillis(200);
 
-    private final Map<Flow, Map<Outcome, Counter>> requests = new EnumMap<>(Flow.class);
-    private final Map<Flow, Timer> latency = new EnumMap<>(Flow.class);
+    private final Map<Flow, Map<Outcome, Counter>> requestCounters = new EnumMap<>(Flow.class);
+    private final Map<Flow, Timer> latencyTimers = new EnumMap<>(Flow.class);
     private final Map<StrategyType, Map<Outcome, Counter>> fulfilmentRequests = new EnumMap<>(StrategyType.class);
     private final Map<StrategyType, Timer> fulfilmentLatency = new EnumMap<>(StrategyType.class);
-    private final Map<String, Counter> compensations;
-    private final Counter refunds;
-    private final Counter refundFailures;
+    private final Map<String, Counter> compensationCounters;
+    private final Counter refundCounter;
+    private final Counter refundFailureCounter;
     private final AtomicLong activeReservations = new AtomicLong();
 
     public AllocationMetrics(MeterRegistry registry, AllocationProperties properties) {
@@ -90,8 +90,8 @@ public class AllocationMetrics {
                         .tag("flow", tag(flow)).tag("outcome", tag(outcome)).tag("strategy", strategy)
                         .register(registry));
             }
-            requests.put(flow, byOutcome);
-            latency.put(flow, Timer.builder(LATENCY)
+            requestCounters.put(flow, byOutcome);
+            latencyTimers.put(flow, Timer.builder(LATENCY)
                     .description("Time to handle an allocation request, whatever its outcome")
                     .tag("flow", tag(flow)).tag("strategy", strategy)
                     .publishPercentileHistogram(true)               // histogram_quantile() needs the buckets
@@ -118,15 +118,15 @@ public class AllocationMetrics {
                     .maximumExpectedValue(Duration.ofSeconds(10))
                     .register(registry));
         }
-        compensations = Map.of(
+        compensationCounters = Map.of(
                 REASON_DECLINED, compensationCounter(registry, REASON_DECLINED),
                 REASON_TIMEOUT, compensationCounter(registry, REASON_TIMEOUT),
                 REASON_EXPIRED, compensationCounter(registry, REASON_EXPIRED));
-        refunds = Counter.builder(REFUNDS)
+        refundCounter = Counter.builder(REFUNDS)
                 .description("Refunds the checkout saga asked the payment gateway for (timeouts, payments that arrived too late, "
                         + "and every expired reservation, charged or not)")
                 .register(registry);
-        refundFailures = Counter.builder(REFUND_FAILURES)
+        refundFailureCounter = Counter.builder(REFUND_FAILURES)
                 .description("Refunds of expired reservations that failed and are not retried")
                 .register(registry);
         Gauge.builder(ACTIVE_RESERVATIONS, activeReservations, AtomicLong::get)
@@ -150,8 +150,8 @@ public class AllocationMetrics {
             outcome = Outcome.REJECTED;                  // 422 / 404: the caller's mistake, not a failure of ours
             throw e;
         } finally {
-            requests.get(flow).get(outcome).increment();
-            latency.get(flow).record(Duration.ofNanos(System.nanoTime() - start));
+            requestCounters.get(flow).get(outcome).increment();
+            latencyTimers.get(flow).record(Duration.ofNanos(System.nanoTime() - start));
         }
     }
 
@@ -190,7 +190,7 @@ public class AllocationMetrics {
     }
 
     public void compensation(String reason, int count) {
-        Counter counter = compensations.get(reason);
+        Counter counter = compensationCounters.get(reason);
         if (counter == null) {
             throw new IllegalArgumentException("Unknown compensation reason: " + reason);
         }
@@ -200,11 +200,11 @@ public class AllocationMetrics {
     }
 
     public void refund() {
-        refunds.increment();
+        refundCounter.increment();
     }
 
     public void refundFailure() {
-        refundFailures.increment();
+        refundFailureCounter.increment();
     }
 
     public void setActiveReservations(long count) {
