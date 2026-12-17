@@ -196,7 +196,7 @@ order with `NEAREST`, `FEFO` and `SPLIT` and prints which batches each one used.
 ```
 
 Tests start their own throwaway Postgres, Redis and RabbitMQ with Testcontainers, so Docker must be running. No local database or
-environment variables are needed. Load tests: [`load-tests/README.md`](../load-tests/README.md).
+environment variables are needed. Coverage and SonarCloud: [`quality.md`](quality.md). Load tests: [`load-tests/README.md`](../load-tests/README.md).
 
 ## Configuration
 
