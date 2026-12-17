@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -17,8 +18,21 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @ConditionalOnProperty(prefix = "demo", name = "enabled", havingValue = "false", matchIfMissing = true)
 public class DemoDisabledController {
 
-    @RequestMapping("/api/demo/**")
-    public void notFound(HttpServletRequest request) throws NoResourceFoundException {
-        throw new NoResourceFoundException(HttpMethod.valueOf(request.getMethod()), request.getRequestURI().substring(1));
+    private static final String DEMO_PATHS = "/api/demo/**";
+
+    // Two mappings, not one without a method: the safe and the unsafe methods are each listed on purpose.
+    @RequestMapping(path = DEMO_PATHS, method = {RequestMethod.GET, RequestMethod.HEAD, RequestMethod.OPTIONS})
+    public void notFoundOnRead(HttpServletRequest request) throws NoResourceFoundException {
+        throw notFound(request);
+    }
+
+    @RequestMapping(path = DEMO_PATHS,
+            method = {RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE})
+    public void notFoundOnWrite(HttpServletRequest request) throws NoResourceFoundException {
+        throw notFound(request);
+    }
+
+    private static NoResourceFoundException notFound(HttpServletRequest request) throws NoResourceFoundException {
+        return new NoResourceFoundException(HttpMethod.valueOf(request.getMethod()), request.getRequestURI().substring(1));
     }
 }

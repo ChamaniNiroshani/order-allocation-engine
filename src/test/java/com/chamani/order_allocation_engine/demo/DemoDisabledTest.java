@@ -5,11 +5,14 @@ import com.chamani.order_allocation_engine.concurrency.OptimisticStockDecremente
 import com.chamani.order_allocation_engine.concurrency.PessimisticStockDecrementer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,6 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The default (demo.enabled=false): the demo headers do nothing, and the demo filter does not exist. */
@@ -89,6 +93,12 @@ class DemoDisabledTest {
         mockMvc.perform(get("/api/demo/reset")).andExpect(status().isNotFound());
         mockMvc.perform(post("/api/demo/anything-else").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"})
+    void everyHttpMethod_is404(String method) throws Exception {
+        mockMvc.perform(request(HttpMethod.valueOf(method), "/api/demo/reset")).andExpect(status().isNotFound());
     }
 
     @Test
