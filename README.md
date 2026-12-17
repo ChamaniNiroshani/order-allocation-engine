@@ -4,6 +4,8 @@
 request twice.**
 
 [![CI](https://github.com/ChamaniNiroshani/order-allocation-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/ChamaniNiroshani/order-allocation-engine/actions/workflows/ci.yml)
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=ChamaniNiroshani_order-allocation-engine&metric=alert_status)](https://sonarcloud.io/dashboard?id=ChamaniNiroshani_order-allocation-engine)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=ChamaniNiroshani_order-allocation-engine&metric=coverage)](https://sonarcloud.io/dashboard?id=ChamaniNiroshani_order-allocation-engine)
 
 All three locking strategies are tested with **twice as much ordered at once as is in stock, and none may oversell**
 ([test](src/test/java/com/chamani/order_allocation_engine/AbstractAllocationConcurrencyTest.java)). In a database
@@ -237,7 +239,8 @@ container.
 - **Put traffic on the dashboards** with k6 in Docker. Start the stack with the rate limit off first
   (PowerShell: `$env:RATE_LIMIT_ENABLED="false"; docker compose --profile app up -d`), then:
   `docker run --rm -i -v "${PWD}/load-tests:/scripts" -e BASE_URL=http://host.docker.internal:8081 -e VUS=10 -e DURATION=20s grafana/k6 run /scripts/smoke.js`
-- **More:** [running from the IDE, logs, metrics and configuration](docs/running.md).
+- **More:** [running from the IDE, logs, metrics and configuration](docs/running.md),
+  [code quality and coverage](docs/quality.md).
 
 **Tech stack:** Java 21 · Spring Boot 3.5 · PostgreSQL 18 · Flyway · Testcontainers · Micrometer · OpenTelemetry ·
 Prometheus · Grafana · Jaeger · RabbitMQ · k6 · springdoc · Docker · GitHub Actions
