@@ -44,6 +44,7 @@ limited machine capacity and material stock ([proposal](docs/PROPOSAL.md)). As s
 | Multi-warehouse | `NEAREST`, `FEFO` (first expiry, first out) or `SPLIT`; batch rows are locked in one fixed order so these locks cannot deadlock each other |
 | Rate limiting | Per client IP, token buckets in Redis shared by all instances; 429 with `Retry-After`; fails open if Redis is down ([ADR-0012](docs/adr/0012-rate-limiting.md)) |
 | Order events | Written in the same transaction as the state change, relayed to RabbitMQ with confirms and backoff; at-least-once ([ADR-0013](docs/adr/0013-transactional-outbox.md)) |
+| Refunds from events | An idempotent consumer refunds expired and late payments, with retry queues and a dead-letter queue ([ADR-0014](docs/adr/0014-idempotent-consumer-and-dead-letter-queue.md)) |
 | Operations | Metrics, JSON logs, tracing, SLOs and alerts, Docker image, CI that publishes the image |
 
 API: `POST /api/orders`, `POST /api/checkout`, `POST /api/fulfilments`, documented in Swagger UI.
@@ -81,9 +82,15 @@ flowchart LR
         Orders --> Lock["Stock decrementer<br/>3 locking modes"]
         Fulfil --> Strategy["NEAREST / FEFO / SPLIT<br/>pure planning"]
         Expiry["Expiry job"]
+        Relay["Outbox relay"]
+        Consumer["Refund consumer"]
     end
     Saga --> Pay["Payment gateway<br/>fake, in memory"]
-    Expiry --> Pay
+    DB --> Relay
+    Relay --> MQ[(RabbitMQ)]
+    MQ --> Consumer
+    Consumer --> Pay
+    Consumer --> DB
     Orders --> DB[(PostgreSQL)]
     Lock --> DB
     Saga --> DB
@@ -123,7 +130,7 @@ sequenceDiagram
             O-->>C: 502
         end
     end
-    Note over O,DB: Expiry job: a stale RESERVED order is EXPIRED, its stock released and a refund requested. A stale PAID order is CONFIRMED.
+    Note over O,DB: Expiry job: a stale RESERVED order is EXPIRED, its stock released and an event written; its consumer requests the refund. A stale PAID order is CONFIRMED.
 ```
 
 If the reservation expires while the payment is in flight, the late payment is refunded.
@@ -164,9 +171,8 @@ Why it is built this way, including what was rejected: [architecture decision re
 
 - **No hosted demo.** At 512 MB / 0.1 CPU a local simulation took about 7 minutes to start
   ([ADR-0010](docs/adr/0010-no-free-tier-hosting.md)).
-- **A failed refund for an expired order is not retried**
-  ([#28](https://github.com/ChamaniNiroshani/order-allocation-engine/issues/28)). It is logged and counted. The owed refund
-  is now recorded as a `ReservationExpired` event, but nothing consumes the events yet.
+- **Refunds for expired orders need RabbitMQ.** Without a broker they wait in the outbox, and a refund that keeps
+  failing stays in the dead-letter queue until a person [replays it](docs/running.md#dead-letter-queue).
 - **A checkout answered with an error may have saved something.** If the database is lost mid-saga, a reservation or
   payment record can stay until the expiry job picks it up (after 5 minutes by default).
 - **All performance numbers come from one loaded laptop.** Compare them with each other only.
@@ -180,8 +186,6 @@ None of these are built.
 
 - **Shard hot SKUs:** split one item's stock over several rows, so orders stop queueing on a single lock.
 - **Escrow or Redis counters:** hand out quantity from a fast counter and reconcile with the database.
-- **Consume the order events:** an idempotent consumer with a dead-letter queue, so that an owed refund is retried until
-  it is done.
 - **Run several instances.** They would coordinate only through Postgres: row locks and a fixed batch lock order for
   stock, a primary key for idempotency keys, and `SKIP LOCKED` so two expiry jobs do not take the same order. That is
   the design, **not a tested result**: it has not been run with more than one instance, and the fake gateway would need
@@ -225,6 +229,8 @@ container.
 | `OUTBOX_POLL_INTERVAL` / `OUTBOX_BATCH_SIZE` | `1s` / `100` | how often and how many |
 | `OUTBOX_MAX_BACKOFF` | `30s` | longest wait between two attempts |
 | `OUTBOX_RETENTION` | `7d` | how long published events are kept |
+| `CONSUMER_ENABLED` | `true` | `false`: this instance does not consume, messages wait in `oae.refunds` |
+| `CONSUMER_RETRY_DELAYS` | `1s,10s,1m,5m` | waits between redeliveries, then the dead-letter queue |
 | `SPRING_RABBITMQ_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | `localhost` / `5672` / `oae` / `oae-local` | the broker |
 
 - **Tests** (JDK 21 and Docker): `./mvnw verify`, or `.\mvnw.cmd verify` on Windows.

@@ -82,7 +82,7 @@ in no health group and `management.health.rabbit.enabled=false`, and nothing con
   `drop-head`), each for at most 24 h. A queue added
   later receives only what is published after it was declared.
 - **Polling** adds a query per second per instance, and up to one poll interval of latency.
-- **Not yet fixed: the refund gap of #28.** `ReservationExpired` now records durably that a refund may be owed, but
+- **Fixed later by [ADR-0014](0014-idempotent-consumer-and-dead-letter-queue.md): the refund gap of #28.** At the time of this decision, `ReservationExpired` now records durably that a refund may be owed, but
   nothing consumes it. The expiry job still calls `refund` directly and does not retry. The consumer, its idempotency and a
   dead-letter queue are the next step.
 - The direct order and fulfilment flows publish no events.
