@@ -26,15 +26,15 @@ public class OutboxMetrics {
 
     private final OutboxStore store;
     private final boolean gaugesEnabled;
-    private final AtomicLong pending = new AtomicLong();
+    private final AtomicLong pendingCount = new AtomicLong();
     private final AtomicLong oldestPendingAgeMillis = new AtomicLong();
-    private final Counter published;
+    private final Counter publishedCounter;
     private final Counter failures;
 
     public OutboxMetrics(MeterRegistry registry, OutboxStore store, OutboxProperties properties) {
         this.store = store;
         this.gaugesEnabled = properties.metrics().enabled();
-        Gauge.builder(PENDING, pending, AtomicLong::get)
+        Gauge.builder(PENDING, pendingCount, AtomicLong::get)
                 .description("Events in the outbox that the broker has not confirmed yet")
                 .strongReference(true)
                 .register(registry);
@@ -43,7 +43,7 @@ public class OutboxMetrics {
                 .baseUnit("seconds")
                 .strongReference(true)
                 .register(registry);
-        published = Counter.builder(PUBLISHED)
+        publishedCounter = Counter.builder(PUBLISHED)
                 .description("Outbox events published and confirmed by the broker")
                 .register(registry);
         failures = Counter.builder(PUBLISH_FAILURES)
@@ -52,7 +52,7 @@ public class OutboxMetrics {
     }
 
     void record(int publishedCount, int failedCount) {
-        published.increment(publishedCount);
+        publishedCounter.increment(publishedCount);
         failures.increment(failedCount);
     }
 
@@ -71,7 +71,7 @@ public class OutboxMetrics {
     /** Re-reads both gauges from the table. */
     public void refresh() {
         OutboxStore.Backlog backlog = store.backlog();
-        pending.set(backlog.pending());
+        pendingCount.set(backlog.pending());
         oldestPendingAgeMillis.set(backlog.oldestAge().toMillis());
     }
 }

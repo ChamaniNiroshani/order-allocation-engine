@@ -30,9 +30,9 @@ public class ConsumerMetrics {
     private final AmqpAdmin amqpAdmin;
     private final boolean gaugeEnabled;
     private final AtomicLong depth = new AtomicLong();
-    private final Counter consumed;
-    private final Counter duplicates;
-    private final Counter retried;
+    private final Counter consumedCounter;
+    private final Counter duplicateCounter;
+    private final Counter retriedCounter;
     private final Counter invalid;
     private final Counter exhausted;
 
@@ -40,9 +40,9 @@ public class ConsumerMetrics {
                            @Value("${consumer.metrics.enabled:true}") boolean gaugeEnabled) {
         this.amqpAdmin = amqpAdmin;
         this.gaugeEnabled = gaugeEnabled;
-        consumed = counter(registry, CONSUMED, "Messages whose work was done");
-        duplicates = counter(registry, DUPLICATES, "Redeliveries of an already processed message, skipped");
-        retried = counter(registry, RETRIED, "Failed messages moved to a retry queue");
+        consumedCounter = counter(registry, CONSUMED, "Messages whose work was done");
+        duplicateCounter = counter(registry, DUPLICATES, "Redeliveries of an already processed message, skipped");
+        retriedCounter = counter(registry, RETRIED, "Failed messages moved to a retry queue");
         invalid = deadLettered(registry, "invalid");
         exhausted = deadLettered(registry, "exhausted");
         Gauge.builder(DLQ_DEPTH, depth, AtomicLong::get)
@@ -63,11 +63,11 @@ public class ConsumerMetrics {
     }
 
     void handled(IdempotentConsumer.Outcome outcome) {
-        (outcome == IdempotentConsumer.Outcome.DUPLICATE ? duplicates : consumed).increment();
+        (outcome == IdempotentConsumer.Outcome.DUPLICATE ? duplicateCounter : consumedCounter).increment();
     }
 
     void retried() {
-        retried.increment();
+        retriedCounter.increment();
     }
 
     /** @param isInvalid true: it could never succeed; false: every retry failed */
