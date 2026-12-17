@@ -19,6 +19,7 @@
 		<springdoc.version>2.10.1</springdoc.version>
 		<!-- Not managed by Spring Boot. The jdk17 artifacts are the maintained line (bucket4j-core stopped at 8.10.1). -->
 		<bucket4j.version>8.23.0</bucket4j.version>
+		<jacoco.version>0.8.16</jacoco.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -146,6 +147,27 @@
 					<execution>
 						<goals>
 							<goal>build-info</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- Coverage of every test that `verify` runs (surefire: unit and Testcontainers integration tests alike).
+			     XML for SonarCloud and HTML for people, in target/site/jacoco/. -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco.version}</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
 						</goals>
 					</execution>
 				</executions>
