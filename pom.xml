@@ -20,6 +20,20 @@
 		<!-- Not managed by Spring Boot. The jdk17 artifacts are the maintained line (bucket4j-core stopped at 8.10.1). -->
 		<bucket4j.version>8.23.0</bucket4j.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
+
+		<!-- SonarCloud analysis, run by CI after `verify` (docs/quality.md). The token comes from the SONAR_TOKEN
+		     environment variable, never from this file. -->
+		<sonar.organization>chamaniniroshani</sonar.organization>
+		<sonar.projectKey>ChamaniNiroshani_order-allocation-engine</sonar.projectKey>
+		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
+		<!-- The Maven scanner adds src/test/java, the Java binaries and the libraries itself. -->
+		<sonar.sources>pom.xml,src/main,frontend/src</sonar.sources>
+		<sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+		<!-- The console has no tests: without this its lines would count as uncovered. -->
+		<sonar.coverage.exclusions>frontend/**</sonar.coverage.exclusions>
+		<!-- Repetition is expected in migrations, seed data, test fixtures and the console's mock data. -->
+		<sonar.cpd.exclusions>src/main/resources/db/**,src/test/**,frontend/src/mocks/**</sonar.cpd.exclusions>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -139,6 +153,15 @@
 		</dependency>
 	</dependencies>
 	<build>
+		<pluginManagement>
+			<plugins>
+				<plugin>
+					<groupId>org.sonarsource.scanner.maven</groupId>
+					<artifactId>sonar-maven-plugin</artifactId>
+					<version>${sonar-maven-plugin.version}</version>
+				</plugin>
+			</plugins>
+		</pluginManagement>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
