@@ -15,8 +15,11 @@ jobs:
     timeout-minutes: 15
 
     steps:
+      # Full history: SonarCloud needs it to tell new code from old and to attribute issues.
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -33,6 +36,21 @@ jobs:
       # (Docker is preinstalled on ubuntu runners)
       - name: Build and test
         run: ./mvnw -B verify
+
+      # Reuses the classes, test results and JaCoCo report of the step above; no test runs twice.
+      # A pull request waits for the quality gate, so a failing gate fails this check. A push to main does not wait:
+      # the code is already merged, and publishing the image must not depend on it.
+      # Forks and Dependabot get no secrets: the analysis is skipped there and the build still passes.
+      - name: SonarCloud analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          WAIT_FOR_GATE: ${{ github.event_name == 'pull_request' }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::notice::SONAR_TOKEN is not available, skipping the SonarCloud analysis"
+            exit 0
+          fi
+          ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.qualitygate.wait="$WAIT_FOR_GATE"
 
       - name: Upload test reports on failure
         if: failure()
