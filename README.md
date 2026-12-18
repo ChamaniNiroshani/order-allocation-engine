@@ -12,6 +12,9 @@ All three locking strategies are tested with **twice as much ordered at once as 
 outage test, the slowest request went from **26.1 s to 3.1 s** after the fixes ([chaos report](docs/chaos.md)). All
 numbers come from one loaded laptop: they compare designs, not capacity.
 
+**639 tests** (unit and Testcontainers integration) run in CI, with **90.7% coverage** of the Java code, measured by
+JaCoCo and checked by SonarCloud on every pull request ([code quality](docs/quality.md)).
+
 ## Demo
 
 <!-- DEMO VIDEO: Chamani adds it here -->
@@ -76,8 +79,13 @@ API: `POST /api/orders`, `POST /api/checkout`, `POST /api/fulfilments`, document
 
 ```mermaid
 flowchart LR
-    Client([Client]) --> API[REST API]
+    Browser([Browser]) --> Console["Demo console<br/>React, via nginx"]
+    Console --> RL
+    Client([API client]) --> RL["Rate-limit filter"]
+    RL <--> Redis[(Redis)]
+    RL --> API[REST API]
     subgraph App["Spring Boot app"]
+        RL
         API --> Orders["Orders<br/>facade + service"]
         API --> Saga["Checkout<br/>orchestrator"]
         API --> Fulfil["Fulfilment<br/>facade + service"]
@@ -137,17 +145,45 @@ sequenceDiagram
 
 If the reservation expires while the payment is in flight, the late payment is refunded.
 
+## Demo console
+
+A React and TypeScript console (Vite, served by nginx at http://localhost:8088) drives the real API: it fires concurrent
+orders and shows that **oversell stays at 0**, walks through the checkout saga, and compares the three warehouse
+strategies.
+
+![Concurrency page after a run: 200 orders against 100 units, 100 allocated, 100 rejected, oversell 0](docs/img/console-concurrency.png)
+
+![Warehouses page after Compare strategies: NEAREST, FEFO and SPLIT plans for 60 units of MILK-1L](docs/img/console-warehouses.png)
+
 ## Observability
+
+![Grafana dashboard with all 13 panels, after a k6 smoke run and a burst of rate-limited requests](docs/img/grafana-dashboard.png)
+
+*The dashboard after a 45 s k6 smoke run (10 users, orders and checkouts) with rate limiting off, then a burst of
+requests with a low limit to produce 429s. The dead-letter panel shows one old message left in the broker from earlier
+testing, not from this run. The consumer panel is flat because nothing in this run needed a refund.*
+
+The dashboard ([`allocation-engine.json`](observability/grafana/dashboards/allocation-engine.json)) has 13 panels:
+
+| Group (two panels per line) | Panels |
+|---|---|
+| Requests, latency, errors | requests per second by outcome; latency p50, p95, p99; 5xx rate; lock retries |
+| Saga | compensations by reason; active reservations |
+| Connection pool and JVM | Hikari connections active and pending; heap used |
+| Rate limiting | rejected and bypassed requests per second, per policy |
+| Outbox | backlog; events published per second |
+| Consumer | messages per second; dead-letter queue depth |
+
+**SLOs** for orders and checkout, as targets and not measurements: p99 latency under 200 ms, and 99.9% of requests not
+5xx. Three alerts: p99 latency above 200 ms, 5xx ratio above 0.1% (both for 5 minutes), and the dead-letter queue not
+empty for 1 minute. Definitions: [docs/slo.md](docs/slo.md).
+
+## Chaos engineering
 
 ![Grafana dashboard during the database outage test, after the fixes](docs/img/chaos-db-after.png)
 
-*The Grafana dashboard during the database outage test (after the fixes): requests by outcome, latency, 5xx ratio and
-connection pool.*
-
-**SLOs** for orders and checkout, as targets and not measurements: p99 latency under 200 ms, and 99.9% of requests not
-5xx. Alerts and definitions: [docs/slo.md](docs/slo.md).
-
-## Chaos engineering
+*The dashboard during the database outage test (after the fixes): requests by outcome, latency, 5xx ratio and connection
+pool. This is the older, smaller dashboard.*
 
 PostgreSQL stopped for about 20 s under load (20 users, 60 s):
 
@@ -178,6 +214,10 @@ Why it is built this way, including what was rejected: [architecture decision re
 - **A checkout answered with an error may have saved something.** If the database is lost mid-saga, a reservation or
   payment record can stay until the expiry job picks it up (after 5 minutes by default).
 - **All performance numbers come from one loaded laptop.** Compare them with each other only.
+- **The client IP is only right behind zero or one proxy.** With the console in compose, requests reach the app through
+  nginx, so the rate limiter counts the address of the nginx container unless `RATE_LIMIT_TRUST_FORWARDED_FOR=true`. Behind
+  two proxies (for example a load balancer and nginx) the right-most `X-Forwarded-For` entry is the inner proxy, so its
+  users would share one bucket. Not handled yet; no issue is open for it ([ADR-0012](docs/adr/0012-rate-limiting.md)).
 - **No authentication**, and the payment gateway is a fake that forgets its charges on restart.
 - **The image is large:** 672 MB in `docker images`, up from 556 MB when class data sharing was added for faster
   startup ([deploy notes](docs/deploy.md#startup-time-on-a-fraction-of-a-cpu)).
@@ -243,4 +283,5 @@ container.
   [code quality and coverage](docs/quality.md).
 
 **Tech stack:** Java 21 · Spring Boot 3.5 · PostgreSQL 18 · Flyway · Testcontainers · Micrometer · OpenTelemetry ·
-Prometheus · Grafana · Jaeger · RabbitMQ · k6 · springdoc · Docker · GitHub Actions
+Prometheus · Grafana · Jaeger · RabbitMQ · Redis · Bucket4j · React · TypeScript · Vite · k6 · springdoc · Docker ·
+GitHub Actions · SonarCloud · JaCoCo

@@ -40,6 +40,7 @@ is unspent a failure is expected and fine; once it is spent, reliability work ta
 |---|---|
 | `AllocationLatencyHigh` | p99 latency > 200 ms for 5 minutes |
 | `AllocationErrorRateHigh` | 5xx ratio > 0.1% for 5 minutes |
+| `DeadLetterQueueNotEmpty` | a refund message sits in the dead-letter queue for 1 minute (needs a person: [replay it](running.md#dead-letter-queue)) |
 
 Both SLO limits are also drawn as red threshold lines on the latency and error-rate panels of the Grafana dashboard.
 
