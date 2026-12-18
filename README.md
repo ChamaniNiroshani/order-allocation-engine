@@ -141,7 +141,7 @@ sequenceDiagram
             O-->>C: 502
         end
     end
-    Note over O,DB: Expiry job: a stale RESERVED order is EXPIRED, its stock released and an event written; its consumer requests the refund. A stale PAID order is CONFIRMED.
+    Note over O,DB: Expiry job: a stale RESERVED order is EXPIRED, its stock released and an event written, and its consumer requests the refund. A stale PAID order is CONFIRMED.
 ```
 
 If the reservation expires while the payment is in flight, the late payment is refunded.
