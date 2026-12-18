@@ -94,6 +94,7 @@ flowchart LR
         Expiry["Expiry job"]
         Relay["Outbox relay"]
         Consumer["Refund consumer"]
+        Actuator["Actuator<br/>/actuator/prometheus"]
     end
     Saga --> Pay["Payment gateway<br/>fake, in memory"]
     DB --> Relay
@@ -106,7 +107,7 @@ flowchart LR
     Saga --> DB
     Fulfil --> DB
     Expiry --> DB
-    Prom[Prometheus] -- scrapes --> App
+    Prom[Prometheus] -- scrapes --> Actuator
     Grafana --> Prom
     App -- traces --> Jaeger
 ```
