@@ -66,7 +66,45 @@ interface RequestOptions {
   headers?: Record<string, string>
 }
 
+/** The only places this client may call: our own API and the health endpoints, on the page's own origin. */
+const ALLOWED_PATH_PREFIXES = ['/api/', '/actuator/']
+
+/**
+ * Refuses any path that could lead the request somewhere else. `//host` and `/\host` are protocol-relative URLs, a
+ * scheme (`https:`) names another origin, and dot segments climb out of /api/. Every legitimate path is a fixed string
+ * with its dynamic parts encoded (encodeURIComponent, URLSearchParams), so none of these can occur in one.
+ */
+function assertApiPath(path: string): void {
+  const pathname = path.split('?', 1)[0]
+  const allowed = ALLOWED_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  const escapes =
+    pathname.startsWith('//') ||
+    /[:\\#\s]/.test(pathname) ||
+    /(^|\/)(\.|%2e){1,2}(\/|$)/i.test(pathname) ||
+    path.includes('#')
+  if (!allowed || escapes) {
+    throw new Error(`Refusing to send a request to ${JSON.stringify(path)}: only same-origin ${ALLOWED_PATH_PREFIXES.join(' and ')} paths are allowed`)
+  }
+}
+
+/** A count, size, page number or quantity: a finite, non-negative whole number, or nothing is sent. */
+function count(name: string, value: number): number {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new RangeError(`${name} must be a finite non-negative integer, got ${String(value)}`)
+  }
+  return value
+}
+
+/** The path with a query string built by URLSearchParams, so no value can add a parameter or end the query. */
+function withQuery(path: string, params: Record<string, string | number>): string {
+  const query = new URLSearchParams()
+  for (const [name, value] of Object.entries(params)) query.set(name, String(value))
+  const text = query.toString()
+  return text ? `${path}?${text}` : path
+}
+
 async function send(method: string, path: string, options: RequestOptions = {}): Promise<Reply> {
+  assertApiPath(path)
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
@@ -173,11 +211,12 @@ export const api = {
 
   // ---- inventory ----
   async createItem(stock: number): Promise<InventoryResponse> {
-    return expect(await send('POST', '/api/inventory', { body: { quantityAvailable: stock } }), 201)
+    return expect(await send('POST', '/api/inventory', { body: { quantityAvailable: count('stock', stock) } }), 201)
   },
 
   async listItems(page = 0, size = 50): Promise<PageResponse<InventoryResponse>> {
-    return expect(await send('GET', `/api/inventory?page=${page}&size=${size}`), 200)
+    const path = withQuery('/api/inventory', { page: count('page', page), size: count('size', size) })
+    return expect(await send('GET', path), 200)
   },
 
   async getItem(itemId: string): Promise<InventoryResponse> {
@@ -192,7 +231,7 @@ export const api = {
   async checkout(input: CheckoutInput): Promise<{ status: number; order: OrderResponse }> {
     const headers: Record<string, string> = { 'Idempotency-Key': input.idempotencyKey }
     if (input.payment) headers['X-Demo-Payment'] = input.payment
-    const reply = await send('POST', '/api/checkout', { headers, body: { itemId: input.itemId, quantityRequested: input.quantity } })
+    const reply = await send('POST', '/api/checkout', { headers, body: { itemId: input.itemId, quantityRequested: count('quantity', input.quantity) } })
     return { status: reply.status, order: expect<OrderResponse>(reply, 201, 202, 402, 409, 502) }
   },
 
@@ -203,6 +242,9 @@ export const api = {
   // ---- concurrency demo ----
   /** Runs on the server: the call returns when every order has been answered. */
   async runConcurrency(request: ConcurrencyRunRequest): Promise<ConcurrencyRunResponse> {
+    count('stock', request.stock)
+    count('orders', request.orders)
+    count('quantity', request.quantity)
     if (USE_MOCKS) {
       const limited = previewRateLimit('POST')
       if (limited) throw new RateLimitedError(limited.retryAfterSeconds)
@@ -217,14 +259,14 @@ export const api = {
   },
 
   async listBatches(sku?: string): Promise<BatchResponse[]> {
-    return expect(await send('GET', sku ? `/api/batches?sku=${encodeURIComponent(sku)}` : '/api/batches'), 200)
+    return expect(await send('GET', sku ? withQuery('/api/batches', { sku }) : '/api/batches'), 200)
   },
 
   /** 201 allocated and 409 rejected are both answers. The order is stored either way. */
   async fulfil(input: FulfilInput): Promise<{ status: number; fulfilment: FulfilmentResponse }> {
     const body = {
       sku: input.sku,
-      quantity: input.quantity,
+      quantity: count('quantity', input.quantity),
       deliveryLat: input.lat,
       deliveryLon: input.lon,
       customerTier: input.tier,
