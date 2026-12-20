@@ -60,7 +60,7 @@ The consumer is the only one that refunds after an expiry (option 3), and it ret
   directly. This matters for `render.yaml`, which provides no broker.
 - **The gateway can be asked more than once:** by the saga and the consumer for a late payment, by two instances that get
   the same message at the same time, or after a crash. The idempotency key makes that one refund.
-- **The dead-letter queue needs a person:** look, fix the cause, replay ([running.md](../running.md#dead-letter-queue)).
+- **The dead-letter queue needs a person:** look, fix the cause, replay ([RUNNING.md](../RUNNING.md#dead-letter-queue)).
 - `processed_message` rows are deleted after 30 days (`consumer.processed-retention`). A message replayed after that is
   processed again: one more gateway call that does nothing, and a second audit entry.
 - **More queues to look after.** Changing a delay declares a new queue and leaves the old one, which drains by itself.
