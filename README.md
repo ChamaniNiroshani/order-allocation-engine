@@ -20,7 +20,7 @@ JaCoCo and checked by SonarCloud on every pull request ([code quality](docs/qual
 <!-- DEMO VIDEO: Chamani adds it here -->
 
 **Run it locally in one command** (needs Docker): `docker compose --profile app up -d --build`
-([URLs](#run-it-locally))
+([getting started](#getting-started))
 
 ## The problem
 
@@ -211,7 +211,7 @@ Why it is built this way, including what was rejected: [architecture decision re
 - **No hosted demo.** At 512 MB / 0.1 CPU a local simulation took about 7 minutes to start
   ([ADR-0010](docs/adr/0010-no-free-tier-hosting.md)).
 - **Refunds for expired orders need RabbitMQ.** Without a broker they wait in the outbox, and a refund that keeps
-  failing stays in the dead-letter queue until a person [replays it](docs/running.md#dead-letter-queue).
+  failing stays in the dead-letter queue until a person [replays it](docs/RUNNING.md#dead-letter-queue).
 - **A checkout answered with an error may have saved something.** If the database is lost mid-saga, a reservation or
   payment record can stay until the expiry job picks it up (after 5 minutes by default).
 - **All performance numbers come from one loaded laptop.** Compare them with each other only.
@@ -234,20 +234,20 @@ None of these are built.
   the design, **not a tested result**: it has not been run with more than one instance, and the fake gateway would need
   to be replaced because each instance has its own memory.
 
-## Run it locally
+## Getting started
+
+With Docker running:
 
 ```bash
 docker compose --profile app up -d --build
 ```
 
-| What | URL |
-|---|---|
-| Demo console | http://localhost:8088 |
-| App | http://localhost:8081 |
-| Swagger UI | http://localhost:8081/swagger-ui.html |
-| Grafana | http://localhost:3000/d/allocation-engine/allocation-engine |
-| Jaeger | http://localhost:16686 |
-| RabbitMQ management (`oae` / `oae-local`) | http://localhost:15672 |
+Then open the demo console at http://localhost:8088.
+
+**[How to run it](docs/RUNNING.md)** covers prerequisites, all URLs, running from the IDE or the Vite dev server, tests,
+demo data, stopping and troubleshooting.
+
+## Configuration
 
 **Rate limiting** (environment variables for the app):
 
@@ -264,7 +264,7 @@ docker compose --profile app up -d --build
 In the compose stack only `RATE_LIMIT_ENABLED` and the three `..._REQUESTS` variables are passed into the app
 container.
 
-**Order events** ([how to see them](docs/running.md#order-events-rabbitmq)):
+**Order events** ([how to see them](docs/RUNNING.md#order-events-rabbitmq)):
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -276,13 +276,9 @@ container.
 | `CONSUMER_RETRY_DELAYS` | `1s,10s,1m,5m` | waits between redeliveries, then the dead-letter queue |
 | `SPRING_RABBITMQ_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | `localhost` / `5672` / `oae` / `oae-local` | the broker |
 
-- **Put traffic on the dashboards** with k6 in Docker. Start the stack with the rate limit off first
-  (PowerShell: `$env:RATE_LIMIT_ENABLED="false"; docker compose --profile app up -d`), then:
-  `docker run --rm -i -v "${PWD}/load-tests:/scripts" -e BASE_URL=http://host.docker.internal:8081 -e VUS=10 -e DURATION=20s grafana/k6 run /scripts/smoke.js`
-- **More:** [running from the IDE, logs, metrics and configuration](docs/running.md),
-  [code quality and coverage](docs/quality.md).
-
 ## Testing
+
+All test commands: [how to run it](docs/RUNNING.md#tests).
 
 **Backend** (JDK 21 and Docker): `./mvnw verify`, or `.\mvnw.cmd verify` on Windows.
 

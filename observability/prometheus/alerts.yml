@@ -34,7 +34,7 @@ groups:
 
   - name: allocation-engine-consumer
     rules:
-      # A dead-lettered event can be a refund that is still owed. docs/running.md says how to look and replay.
+      # A dead-lettered event can be a refund that is still owed. docs/RUNNING.md says how to look and replay.
       - alert: DeadLetterQueueNotEmpty
         expr: max(consumer_dlq_depth) > 0
         for: 1m
@@ -42,4 +42,4 @@ groups:
           severity: critical
         annotations:
           summary: "The dead-letter queue oae.events.dlq is not empty"
-          description: "{{ $value }} message(s) could not be processed and may be refunds still owed. See docs/running.md."
+          description: "{{ $value }} message(s) could not be processed and may be refunds still owed. See docs/RUNNING.md."
