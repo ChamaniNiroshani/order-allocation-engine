@@ -18,3 +18,4 @@ New records start from [the template](0000-template.md).
 | [0012](0012-rate-limiting.md) | Rate limiting | Token buckets per client IP in Redis, shared by all instances; fails open. |
 | [0013](0013-transactional-outbox.md) | Transactional outbox | Order events are written with the state change and relayed to RabbitMQ, at least once. |
 | [0014](0014-idempotent-consumer-and-dead-letter-queue.md) | Idempotent consumer and dead-letter queue | Events are consumed once, retried through TTL queues, then dead-lettered. |
+| [0015](0015-playwright-end-to-end-tests.md) | End-to-end tests with Playwright | A real browser drives the console against the whole running stack; nothing is mocked. |

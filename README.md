@@ -276,13 +276,36 @@ container.
 | `CONSUMER_RETRY_DELAYS` | `1s,10s,1m,5m` | waits between redeliveries, then the dead-letter queue |
 | `SPRING_RABBITMQ_HOST` / `_PORT` / `_USERNAME` / `_PASSWORD` | `localhost` / `5672` / `oae` / `oae-local` | the broker |
 
-- **Tests** (JDK 21 and Docker): `./mvnw verify`, or `.\mvnw.cmd verify` on Windows.
 - **Put traffic on the dashboards** with k6 in Docker. Start the stack with the rate limit off first
   (PowerShell: `$env:RATE_LIMIT_ENABLED="false"; docker compose --profile app up -d`), then:
   `docker run --rm -i -v "${PWD}/load-tests:/scripts" -e BASE_URL=http://host.docker.internal:8081 -e VUS=10 -e DURATION=20s grafana/k6 run /scripts/smoke.js`
 - **More:** [running from the IDE, logs, metrics and configuration](docs/running.md),
   [code quality and coverage](docs/quality.md).
 
-**Tech stack:** Java 21 · Spring Boot 3.5 · PostgreSQL 18 · Flyway · Testcontainers · Micrometer · OpenTelemetry ·
+## Testing
+
+**Backend** (JDK 21 and Docker): `./mvnw verify`, or `.\mvnw.cmd verify` on Windows.
+
+**End to end** (Node 22 and Docker): [Playwright](frontend/e2e/) drives Chromium against the running stack, with nothing
+mocked: browser, nginx, backend, PostgreSQL ([ADR-0015](docs/adr/0015-playwright-end-to-end-tests.md)). CI runs it in its
+own job.
+
+```bash
+docker compose --profile app up -d --build
+
+cd frontend
+npm ci
+npx playwright install chromium    # first time only
+npm run test:e2e                   # or: npm run test:e2e:ui
+```
+
+- **Wait about a minute between local runs.** One run of the suite uses 3 of the 5 concurrency runs allowed per minute
+  (`demo-heavy`), so running it again at once can fail with a 429.
+- **A local run changes your local data:** it deletes all fulfilment orders (the demo reset) and adds a few inventory
+  items, with their orders.
+- The console is expected at `http://localhost:8088`; set `E2E_BASE_URL` to test another address.
+- After a failure, `npx playwright show-report` opens the report with screenshots and traces.
+
+**Tech stack:** Java 21 · Spring Boot 3.5 · PostgreSQL 18 · Flyway · Testcontainers · Playwright · Micrometer · OpenTelemetry ·
 Prometheus · Grafana · Jaeger · RabbitMQ · Redis · Bucket4j · React · TypeScript · Vite · k6 · springdoc · Docker ·
 GitHub Actions · SonarCloud · JaCoCo
